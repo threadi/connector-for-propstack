@@ -89,6 +89,35 @@ class Status extends Taxonomy {
 	}
 
 	/**
+	 * Return the term ID by the given value from API.
+	 *
+	 * The import of states via API v2 saves the Propstack-ID of a state in the term meta "id",
+	 * not in "api". This is used if no term with the value in "api" exists.
+	 *
+	 * @param mixed  $value The value from API.
+	 * @param string $language_code The language code of the term.
+	 *
+	 * @return int|false
+	 */
+	public function get_term_id_by_api_value( mixed $value, string $language_code ): int|false {
+		// get the term by its value in "api".
+		$term_id = parent::get_term_id_by_api_value( $value, $language_code );
+
+		// return it, if one has been found.
+		if ( is_int( $term_id ) ) {
+			return $term_id;
+		}
+
+		// bail if the value is not an ID.
+		if ( ! is_numeric( $value ) ) {
+			return false;
+		}
+
+		// get the term by the Propstack-ID of the state.
+		return \ConnectorForPropstack\Propstack\States::get_instance()->get_term_id_by_id( absint( $value ), $language_code );
+	}
+
+	/**
 	 * Change the setting for this taxonomy to hide it.
 	 *
 	 * @param array<string,mixed> $taxonomy_array The settings.

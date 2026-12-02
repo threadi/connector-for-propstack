@@ -532,9 +532,17 @@ class Taxonomy {
 	 * @return void
 	 */
 	public function delete_all(): void {
+		// get the name of this taxonomy.
+		$taxonomy_name = $this->get_name();
+
+		// bail if the name is empty.
+		if ( '' === $taxonomy_name ) {
+			return;
+		}
+
 		// prepare the query to delete terms.
 		$query = array(
-			'taxonomy'   => $this->get_name(),
+			'taxonomy'   => $taxonomy_name,
 			'hide_empty' => false,
 			'fields'     => 'ids',
 		);
@@ -565,7 +573,7 @@ class Taxonomy {
 			if ( ! is_int( $term_id ) ) {
 				continue;
 			}
-			wp_delete_term( $term_id, $this->get_name() );
+			wp_delete_term( $term_id, $taxonomy_name );
 		}
 	}
 
