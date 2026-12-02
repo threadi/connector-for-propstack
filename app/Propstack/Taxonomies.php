@@ -613,6 +613,14 @@ class Taxonomies {
 				continue;
 			}
 
+			// get the name of this taxonomy.
+			$taxonomy_name = $taxonomy->get_name();
+
+			// bail if the name is empty.
+			if ( '' === $taxonomy_name ) {
+				continue;
+			}
+
 			// get the not updated terms of this taxonomy.
 			$query   = array(
 				'taxonomy'   => $taxonomy->get_name(),
@@ -656,7 +664,7 @@ class Taxonomies {
 				}
 
 				// delete the unused term.
-				wp_delete_term( $term->term_id, $taxonomy->get_name() );
+				wp_delete_term( $term->term_id, $taxonomy_name );
 			}
 		}
 	}

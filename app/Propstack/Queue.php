@@ -984,8 +984,13 @@ class Queue {
 			'fields'         => 'ids',
 		);
 		$result = new WP_Query( $query );
-		if ( $result->found_posts > 0 && is_int( $result->posts[0] ) ) {
-			wp_delete_post( absint( $result->posts[0] ), true );
+
+		// get the ID of the found entry.
+		$post_id = is_array( $result->posts ) && isset( $result->posts[0] ) ? $result->posts[0] : 0;
+
+		// delete it.
+		if ( is_int( $post_id ) && $post_id > 0 ) {
+			wp_delete_post( $post_id, true );
 		}
 	}
 

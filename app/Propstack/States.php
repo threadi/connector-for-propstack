@@ -131,10 +131,18 @@ class States {
 	 * @return void
 	 */
 	public function delete_all(): void {
+		// get the name of our taxonomy.
+		$taxonomy_name = Status::get_instance()->get_name();
+
+		// bail if the name is empty.
+		if ( '' === $taxonomy_name ) {
+			return;
+		}
+
 		// get the terms of our taxonomy.
 		$terms = get_terms(
 			array(
-				'taxonomy'   => Status::get_instance()->get_name(),
+				'taxonomy'   => $taxonomy_name,
 				'hide_empty' => false,
 				'fields'     => 'ids',
 			)
@@ -147,7 +155,7 @@ class States {
 
 		// delete them.
 		foreach ( $terms as $term_id ) {
-			wp_delete_term( $term_id, Status::get_instance()->get_name() );
+			wp_delete_term( $term_id, $taxonomy_name );
 		}
 	}
 

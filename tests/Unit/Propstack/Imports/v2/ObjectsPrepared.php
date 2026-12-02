@@ -338,22 +338,26 @@ class ObjectsPrepared extends ConnectorForPropstackTestCase {
 	/**
 	 * Test that the object is assigned to its state, if the term carries the Propstack-ID in the term meta "api".
 	 *
-	 * This is how the import of states of Connector for Propstack Pro saves the ID.
+	 * This is how the import of states of Connector for Propstack Pro saves the ID. The state is not part of
+	 * the fixture "states_full.json", so the import of states before the objects does not add the term meta "id".
 	 *
 	 * @return void
 	 */
 	public function test_state_is_assigned_by_its_api_value(): void {
 		// create the state and let the API deliver its ID.
-		$term_id        = $this->create_state_term( 222052, 'Reserviert', 'api' );
-		$this->state_id = 222052;
+		$term_id        = $this->create_state_term( 333333, 'Status aus Pro', 'api' );
+		$this->state_id = 333333;
 
 		// import objects with this state.
-		update_option( 'propstack_connector_import_states', array( '222052' ) );
+		update_option( 'propstack_connector_import_states', array( '333333' ) );
 
 		$immo_object = $this->import_object();
 
 		// the object is assigned to the term of its state.
 		$this->assertSame( array( $term_id ), wp_get_object_terms( $immo_object->get_id(), Status::get_instance()->get_name(), array( 'fields' => 'ids' ) ) );
+
+		// the term has been found by its term meta "api" only.
+		$this->assertSame( '', get_term_meta( $term_id, 'id', true ) );
 	}
 
 	/**
@@ -370,14 +374,18 @@ class ObjectsPrepared extends ConnectorForPropstackTestCase {
 
 		$immo_object = $this->import_object();
 
-		// the object is not assigned to any state and no term has been created.
+		// the object is not assigned to any state.
 		$this->assertEmpty( wp_get_object_terms( $immo_object->get_id(), Status::get_instance()->get_name() ) );
-		$this->assertSame(
-			0,
-			(int) wp_count_terms(
+
+		// no term has been created for this state (the states of "states_full.json" are imported before the objects).
+		$this->assertFalse( Status::get_instance()->get_term_id_by_api_value( 999999, 'de' ) );
+		$this->assertNotContains(
+			'',
+			get_terms(
 				array(
 					'taxonomy'   => Status::get_instance()->get_name(),
 					'hide_empty' => false,
+					'fields'     => 'names',
 				)
 			)
 		);
