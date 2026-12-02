@@ -21,9 +21,11 @@ use ConnectorForPropstack\Propstack\ApiRequest;
 use ConnectorForPropstack\Propstack\ImmoObjects;
 use ConnectorForPropstack\Propstack\Import_Base;
 use ConnectorForPropstack\Propstack\PostTypes\ImmoObject;
+use ConnectorForPropstack\Propstack\Taxonomies\Status;
 use Throwable;
 use WP_Error;
 use WP_Query;
+use WP_Term;
 
 /**
  * Object to import objects from Propstack API.
@@ -49,6 +51,16 @@ class Objects extends Import_Base {
 	 * @var Brokers|null
 	 */
 	private ?Brokers $brokers = null;
+
+	/**
+	 * The names of the states, which have been searched during this import.
+	 *
+	 * Format: language code and Propstack-ID of the state ("de:259709") => name of its term
+	 * (empty string if no term exists for this state).
+	 *
+	 * @var array<string,string>
+	 */
+	private array $state_names = array();
 
 	/**
 	 * Initialize this object.
@@ -943,9 +955,10 @@ class Objects extends Import_Base {
 	/**
 	 * Bring an object from the API v2 into the structure the API v1 delivers.
 	 *
-	 * The API v2 delivers the codes of selection fields and only the ID of the broker:
+	 * The API v2 delivers the codes of selection fields and only the IDs of the broker and the state:
 	 * - the codes are replaced by their texts (e.g. "GAS_HEATING" by "Gas-Heizung").
 	 * - the complete broker is added to the object.
+	 * - the state is added as "property_status" with its ID and name, so its term is assigned.
 	 *
 	 * @param array<string,mixed> $immo_object   The object data from API.
 	 * @param string              $language_code The used language.
@@ -967,6 +980,9 @@ class Objects extends Import_Base {
 		// add the complete broker.
 		$immo_object = $this->brokers->add_broker_to_object( $immo_object );
 
+		// add the state in the structure of the API v1.
+		$immo_object = $this->add_state_to_object( $immo_object, $language_code );
+
 		/**
 		 * Filter a single object from Propstack API v2 after it has been prepared for the import.
 		 *
@@ -975,6 +991,118 @@ class Objects extends Import_Base {
 		 * @param string              $language_code The used language.
 		 */
 		return apply_filters( 'cfprop_api_v2_prepared_object', $immo_object, $language_code );
+	}
+
+	/**
+	 * Add the state of an object from the API v2 in the structure of the API v1.
+	 *
+	 * The API v2 delivers only the Propstack-ID of the state in "property_status_id". The terms of the
+	 * taxonomy for states are assigned by "property_status" with the ID and the name, like the API v1
+	 * delivers it. Without it, no object would be assigned to its state.
+	 *
+	 * The state is only added if a term for it exists (created by the import of states), as the name
+	 * is taken from this term. The Propstack-ID of the state is saved in the term meta "api" (Pro) or
+	 * "id" (this plugin), both are searched.
+	 *
+	 * @param array<string,mixed> $immo_object   The object data from API.
+	 * @param string              $language_code The used language.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function add_state_to_object( array $immo_object, string $language_code ): array {
+		// bail if the state is already given in the structure of the API v1.
+		if ( ! empty( $immo_object['property_status'] ) ) {
+			return $immo_object;
+		}
+
+		// bail if no usable ID of the state is given.
+		if ( empty( $immo_object['property_status_id'] ) || ! is_numeric( $immo_object['property_status_id'] ) ) {
+			return $immo_object;
+		}
+
+		// get the ID of the state.
+		$state_id = absint( $immo_object['property_status_id'] );
+
+		// bail if the ID is not valid.
+		if ( 0 === $state_id ) {
+			return $immo_object;
+		}
+
+		// search the name of the state only once per language and state during this import.
+		$key = $language_code . ':' . $state_id;
+		if ( ! isset( $this->state_names[ $key ] ) ) {
+			$this->state_names[ $key ] = $this->get_state_name( $state_id, $language_code );
+		}
+
+		// bail if no term exists for this state.
+		if ( '' === $this->state_names[ $key ] ) {
+			return $immo_object;
+		}
+
+		// add the state.
+		$immo_object['property_status'] = array(
+			'id'   => $state_id,
+			'name' => $this->state_names[ $key ],
+		);
+
+		// return the resulting object.
+		return $immo_object;
+	}
+
+	/**
+	 * Return the name of the term for the given state.
+	 *
+	 * @param int    $state_id      The Propstack-ID of the state.
+	 * @param string $language_code The language of the term.
+	 *
+	 * @return string The name or an empty string if no term exists for this state.
+	 */
+	private function get_state_name( int $state_id, string $language_code ): string {
+		// get the term with this Propstack-ID in the term meta "api" (Pro) or "id" (this plugin).
+		$terms = get_terms(
+			array(
+				'taxonomy'   => Status::get_instance()->get_name(),
+				'hide_empty' => false,
+				'number'     => 1,
+				'meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Necessary meta lookup, once per state and import.
+					'relation' => 'AND',
+					array(
+						'relation' => 'OR',
+						array(
+							'key'     => 'api',
+							'value'   => $state_id,
+							'compare' => '=',
+						),
+						array(
+							'key'     => 'id',
+							'value'   => $state_id,
+							'compare' => '=',
+						),
+					),
+					array(
+						'key'     => 'language_code',
+						'value'   => $language_code,
+						'compare' => '=',
+					),
+				),
+			)
+		);
+
+		// bail if no term could be found.
+		if ( ! is_array( $terms ) || empty( $terms ) ) {
+			return '';
+		}
+
+		// get the term.
+		$term = reset( $terms );
+
+		// bail if this is not a term.
+		if ( ! $term instanceof WP_Term ) { // @phpstan-ignore instanceof.alwaysTrue
+			return '';
+		}
+
+		// return the name of the term.
+		return $term->name;
 	}
 
 	/**

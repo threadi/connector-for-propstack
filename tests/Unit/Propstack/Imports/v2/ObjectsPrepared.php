@@ -14,6 +14,7 @@ use ConnectorForPropstack\Propstack\States;
 use ConnectorForPropstack\Propstack\Taxonomies\Broker;
 use ConnectorForPropstack\Propstack\Taxonomies\MarketingType;
 use ConnectorForPropstack\Propstack\Taxonomies\PropertyType;
+use ConnectorForPropstack\Propstack\Taxonomies\Status;
 use ConnectorForPropstack\Tests\ConnectorForPropstackTestCase;
 use WP_Error;
 use WP_HTTP_Requests_Response;
@@ -43,6 +44,13 @@ class ObjectsPrepared extends ConnectorForPropstackTestCase {
 	private array $requested_urls = array();
 
 	/**
+	 * The Propstack-ID of the state, which the fixture should deliver for the object (0 = as in the fixture).
+	 *
+	 * @var int
+	 */
+	private int $state_id = 0;
+
+	/**
 	 * Prepare the test environment for each test.
 	 *
 	 * @return void
@@ -50,8 +58,9 @@ class ObjectsPrepared extends ConnectorForPropstackTestCase {
 	public function set_up(): void {
 		parent::set_up();
 
-		// reset the marker.
+		// reset the markers.
 		$this->requested_urls = array();
+		$this->state_id       = 0;
 
 		// no import and no deletion is running.
 		update_option( CFPROP_IMPORT_RUNNING, 0 );
@@ -84,6 +93,9 @@ class ObjectsPrepared extends ConnectorForPropstackTestCase {
 	public function tear_down(): void {
 		remove_filter( 'pre_http_request', array( $this, 'mock_v2_request' ) );
 
+		// remove the configured states to import.
+		delete_option( 'propstack_connector_import_states' );
+
 		parent::tear_down();
 	}
 
@@ -105,13 +117,23 @@ class ObjectsPrepared extends ConnectorForPropstackTestCase {
 		// remember the URL.
 		$this->requested_urls[] = $url;
 
+		// get our fixture.
+		$body = (string) Helper::get_wp_filesystem()->get_contents( UNIT_TESTS_DATA_PLUGIN_DIR . 'properties_complete.json' );
+
+		// use the configured state: the API v2 delivers its Propstack-ID only.
+		if ( $this->state_id > 0 ) {
+			$data                                  = json_decode( $body, true );
+			$data['data'][0]['property_status_id'] = $this->state_id;
+			$body                                  = (string) wp_json_encode( $data );
+		}
+
 		// deliver our fixture.
 		$requests_response              = new \WpOrg\Requests\Response();
 		$requests_response->status_code = 200;
 
 		return array(
 			'http_response' => new WP_HTTP_Requests_Response( $requests_response, $parsed_args['filename'] ),
-			'body'          => Helper::get_wp_filesystem()->get_contents( UNIT_TESTS_DATA_PLUGIN_DIR . 'properties_complete.json' ),
+			'body'          => $body,
 		);
 	}
 
@@ -264,5 +286,105 @@ class ObjectsPrepared extends ConnectorForPropstackTestCase {
 		// the object exists, but no broker is assigned.
 		$this->assertEmpty( wp_get_object_terms( $immo_object->get_id(), Broker::get_instance()->get_name() ) );
 		$this->assertSame( 'Etagenheizung', get_post_meta( $immo_object->get_id(), 'heating_type', true ) );
+	}
+
+	/**
+	 * Create a term for a state like the import of states does it.
+	 *
+	 * @param int    $state_id The Propstack-ID of the state.
+	 * @param string $name     The name of the state.
+	 * @param string $meta_key The term meta with the Propstack-ID: "id" (this plugin) or "api" (Pro).
+	 *
+	 * @return int The term ID.
+	 */
+	private function create_state_term( int $state_id, string $name, string $meta_key ): int {
+		$term_data = wp_insert_term( $name, Status::get_instance()->get_name() );
+		$this->assertIsArray( $term_data );
+
+		update_term_meta( $term_data['term_id'], $meta_key, $state_id );
+		update_term_meta( $term_data['term_id'], 'language_code', 'de' );
+
+		return (int) $term_data['term_id'];
+	}
+
+	/**
+	 * Test that the object is assigned to its state, although the API v2 delivers only the ID of the state.
+	 *
+	 * The term is created like the import of states of this plugin does it (Propstack-ID in the term meta "id").
+	 *
+	 * @return void
+	 */
+	public function test_state_is_assigned_by_its_id(): void {
+		// create the state and let the API deliver its ID.
+		$term_id        = $this->create_state_term( 222051, 'Vermarktung', 'id' );
+		$this->state_id = 222051;
+
+		$immo_object = $this->import_object();
+
+		// the object is assigned to the term of its state.
+		$this->assertSame( array( $term_id ), wp_get_object_terms( $immo_object->get_id(), Status::get_instance()->get_name(), array( 'fields' => 'ids' ) ) );
+
+		// the saved API response contains the state in the structure of the API v1.
+		$api_response = $immo_object->get_api_response();
+		$this->assertSame(
+			array(
+				'id'   => 222051,
+				'name' => 'Vermarktung',
+			),
+			$api_response['property_status']
+		);
+	}
+
+	/**
+	 * Test that the object is assigned to its state, if the term carries the Propstack-ID in the term meta "api".
+	 *
+	 * This is how the import of states of Connector for Propstack Pro saves the ID.
+	 *
+	 * @return void
+	 */
+	public function test_state_is_assigned_by_its_api_value(): void {
+		// create the state and let the API deliver its ID.
+		$term_id        = $this->create_state_term( 222052, 'Reserviert', 'api' );
+		$this->state_id = 222052;
+
+		// import objects with this state.
+		update_option( 'propstack_connector_import_states', array( '222052' ) );
+
+		$immo_object = $this->import_object();
+
+		// the object is assigned to the term of its state.
+		$this->assertSame( array( $term_id ), wp_get_object_terms( $immo_object->get_id(), Status::get_instance()->get_name(), array( 'fields' => 'ids' ) ) );
+	}
+
+	/**
+	 * Test that an object with an unknown state is imported without a state.
+	 *
+	 * @return void
+	 */
+	public function test_object_with_unknown_state_is_imported_without_state(): void {
+		// let the API deliver a state, for which no term exists.
+		$this->state_id = 999999;
+
+		// import objects with this state.
+		update_option( 'propstack_connector_import_states', array( '999999' ) );
+
+		$immo_object = $this->import_object();
+
+		// the object is not assigned to any state and no term has been created.
+		$this->assertEmpty( wp_get_object_terms( $immo_object->get_id(), Status::get_instance()->get_name() ) );
+		$this->assertSame(
+			0,
+			(int) wp_count_terms(
+				array(
+					'taxonomy'   => Status::get_instance()->get_name(),
+					'hide_empty' => false,
+				)
+			)
+		);
+
+		// the saved API response contains only the ID of the state.
+		$api_response = $immo_object->get_api_response();
+		$this->assertArrayNotHasKey( 'property_status', $api_response );
+		$this->assertSame( 999999, $api_response['property_status_id'] );
 	}
 }
