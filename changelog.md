@@ -5,6 +5,7 @@
 ### Changed
 
 - Optimize the text for the warning of to much objects would be deleted after an import
+- Updated dependencies
 
 ### Fixed
 
