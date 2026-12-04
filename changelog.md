@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Optimize the text for the warning of to much objects would be deleted after an import
+
 ### Fixed
 
 - Fixed missing assignment of objects to their state with the API v2: the API v2 delivers only the ID of the state, which is now added in the structure of the API v1, so lists could be restricted to states (e.g. via the attribute "restrict_terms" of Connector for Propstack Pro)

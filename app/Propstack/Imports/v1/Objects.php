@@ -824,13 +824,19 @@ class Objects extends Import_Base {
 
 					// skip the cleanup if it would remove too many objects.
 					if ( $existing_count > 5 && $obsolete_count > ( $existing_count * $max_ratio ) ) {
+						// get the percentage which is needed to allow this cleanup.
+						$needed_percent = min( 100, (int) ceil( $obsolete_count / $existing_count * 100 ) );
+
 						$this->add_error(
 							'propstack_object_import_cleanup_skipped',
 							sprintf(
-							/* translators: %1$d will be replaced by the amount of objects to remove, %2$d by the amount of existing objects. */
-								__( '%1$d of %2$d existing objects are no longer delivered by Propstack and would be deleted. As these are too many at once, no object has been deleted as a precaution. Check your import settings or delete the objects manually if this is intended.', 'connector-for-propstack' ),
+							/* translators: %1$d will be replaced by the amount of objects to remove, %2$d by the amount of existing objects, %3$d by the configured percentage, %4$s by the URL of the setting, %5$d by the needed percentage. */
+								__( '%1$d of %2$d existing objects are no longer delivered by Propstack and would be deleted. As this exceeds the limit of %3$d %% set in <a href="%4$s">Max. percentage of objects to delete</a>, no object has been deleted as a precaution.<br>Check your import settings. If the deletion is intended, raise the limit to at least %5$d %% and run the import again.', 'connector-for-propstack' ),
 								$obsolete_count,
-								$existing_count
+								$existing_count,
+								(int) round( $max_ratio * 100 ),
+								esc_url( Settings::get_instance()->get_url( 'propstack_connector_advanced', 'propstack_connector_advanced_objects' ) ),
+								$needed_percent
 							)
 						);
 					} else {
