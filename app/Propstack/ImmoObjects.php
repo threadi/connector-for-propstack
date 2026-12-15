@@ -341,8 +341,6 @@ class ImmoObjects {
 	 * @return void
 	 */
 	public function delete_all( string $process_id ): void {
-		global $wpdb;
-
 		// bail if import or deletion are still running.
 		if ( Helper::is_process_running( CFPROP_IMPORT_RUNNING ) || Helper::is_process_running( CFPROP_DELETE_RUNNING ) ) {
 			return;
@@ -395,29 +393,8 @@ class ImmoObjects {
 			/* translators: a title will replace %1$s. */
 			$process_handler->set_status( sprintf( __( 'Deleting object %1$s', 'connector-for-propstack' ), '<em>' . esc_html( $object->get_title() ) . '</em>' ) );
 
-			// get the assigned images and delete them, if not disabled.
-			if ( 0 === $preserve_images ) {
-				foreach ( $object->get_images() as $attachment_id ) {
-					$delete_result = wp_delete_post( $attachment_id, true );
-
-					// add a log entry.
-					if ( ! $delete_result instanceof WP_Post ) {
-						/* translators: a title will replace %1$s. */
-						Log::get_instance()->add( sprintf( __( 'Object %1$s could not be deleted.', 'connector-for-propstack' ), ' <em>' . esc_html( $object->get_title() ) . '</em>' ), 'error', 'system' );
-					}
-				}
-			}
-
-			// delete the metadata in one statement, wp_delete_post() would remove every
-			// single row on its own - with more than 200 fields per object that means
-			// hundreds of queries.
-			$wpdb->delete( $wpdb->postmeta, array( 'post_id' => $object->get_id() ), array( '%d' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Bulk delete, see comment above.
-
-			// drop the meta cache of this object.
-			wp_cache_delete( $object->get_id(), 'post_meta' );
-
-			// delete the object.
-			wp_delete_post( $object->get_id(), true );
+			// delete the object with its images, if not disabled.
+			$this->delete_object( $object, 0 === $preserve_images );
 
 			// update the counter.
 			$process_handler->set_count( $process_handler->get_count() + 1 );
@@ -453,6 +430,55 @@ class ImmoObjects {
 		$process_handler->set_message( $this->get_success_dialog_config() );
 		$process_handler->set_running( 0 );
 		update_option( CFPROP_DELETE_RUNNING, 0 );
+	}
+
+	/**
+	 * Delete a single object with its metadata and optionally its images.
+	 *
+	 * @param ImmoObject $immo_object   The object.
+	 * @param bool       $delete_images True to delete its images, too.
+	 *
+	 * @return void
+	 */
+	public function delete_object( ImmoObject $immo_object, bool $delete_images ): void {
+		global $wpdb;
+
+		// get the assigned images and delete them, if requested.
+		if ( $delete_images ) {
+			foreach ( $immo_object->get_images() as $attachment_id ) {
+				$delete_result = wp_delete_post( absint( $attachment_id ), true );
+
+				// add a log entry.
+				if ( ! $delete_result instanceof WP_Post ) {
+					/* translators: a title will replace %1$s. */
+					Log::get_instance()->add( sprintf( __( 'Object %1$s could not be deleted.', 'connector-for-propstack' ), ' <em>' . esc_html( $immo_object->get_title() ) . '</em>' ), 'error', 'system' );
+				}
+			}
+		}
+
+		// delete the metadata in one statement, wp_delete_post() would remove every
+		// single row on its own - with more than 200 fields per object that means
+		// hundreds of queries.
+		$wpdb->delete( $wpdb->postmeta, array( 'post_id' => $immo_object->get_id() ), array( '%d' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Bulk delete, see comment above.
+
+		// drop the meta cache of this object.
+		wp_cache_delete( $immo_object->get_id(), 'post_meta' );
+
+		// delete the object.
+		wp_delete_post( $immo_object->get_id(), true );
+	}
+
+	/**
+	 * Delete a single object by its post-ID during the uninstallation or the reset of this plugin.
+	 *
+	 * Its images are deleted, unless they should be preserved.
+	 *
+	 * @param int $post_id The post-ID of the object.
+	 *
+	 * @return void
+	 */
+	public function delete_object_for_uninstall( int $post_id ): void {
+		$this->delete_object( new ImmoObject( $post_id ), 0 === absint( get_option( 'propstack_connector_preserve_files' ) ) );
 	}
 
 	/**
@@ -1068,11 +1094,13 @@ class ImmoObjects {
 				'delete_files_start_nonce'     => wp_create_nonce( 'delete-propstack-object-files' ),
 				'process_info_nonce'           => wp_create_nonce( 'get-propstack-process-info' ),
 				'start_queue_processing_nonce' => wp_create_nonce( 'propstack-queue-processing' ),
+				'reset_nonce'                  => wp_create_nonce( 'cfprop-reset' ),
 				'title'                        => __( 'Your objects are being imported', 'connector-for-propstack' ),
 				'delete_title'                 => __( 'Deletion of objects is running', 'connector-for-propstack' ),
 				'delete_files_title'           => __( 'Deletion of files is running', 'connector-for-propstack' ),
 				'files_title'                  => __( 'Import of files is running', 'connector-for-propstack' ),
 				'queue_title'                  => __( 'Processing the queue to import images', 'connector-for-propstack' ),
+				'reset_title'                  => __( 'Reset of the plugin is running', 'connector-for-propstack' ),
 				'starting_text'                => __( 'Starting, please wait…', 'connector-for-propstack' ),
 			)
 		);

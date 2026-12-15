@@ -207,7 +207,16 @@ class ImmoObject {
 	 * @return void
 	 */
 	public function clear_image_list(): void {
-		delete_post_meta( $this->get_id(), 'images' );
+		// get the post-ID.
+		$post_id = $this->get_id();
+
+		// bail if this object has no valid post-ID.
+		if ( $post_id <= 0 ) {
+			return;
+		}
+
+		// remove the list.
+		delete_post_meta( $post_id, 'images' );
 	}
 
 	/**

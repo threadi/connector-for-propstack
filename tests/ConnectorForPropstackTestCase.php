@@ -71,7 +71,14 @@ abstract class ConnectorForPropstackTestCase extends WP_UnitTestCase {
 
 			// mark as loaded.
 			do_action('propstack_connector_test_preparation_loaded');
+		} else {
+			// the test library of WordPress restores the options after each test class to the state before the
+			// first one, so the settings, capabilities and schedules of the plugin are missing: install them again.
+			\ConnectorForPropstack\Plugin\Installer::get_instance()->activation();
 		}
+
+		// save the installation, so the transactions of the tests do not roll it back.
+		self::commit_transaction();
 	}
 
 	/**

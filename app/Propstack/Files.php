@@ -1056,7 +1056,7 @@ class Files {
 		// remove the marker only from the files of this object.
 		add_filter( 'cfprop_files_query', array( $this, 'set_post_id_filter' ) );
 		foreach ( $this->get_files()->get_posts() as $file ) {
-			if ( ! $file instanceof WP_Post ) {
+			if ( ! $file instanceof WP_Post || $file->ID <= 0 ) {
 				continue;
 			}
 			delete_post_meta( $file->ID, 'propstack_file_updated' );

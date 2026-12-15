@@ -7,10 +7,26 @@
 - Added the constant "CFPROP_API_KEY" to define the API key for Propstack in the wp-config.php instead of the settings;
   the key is then not stored in the database and the setting is shown readonly
 - Added hook "cfprop_api_key_changed" which runs if the API key in the constant has been changed
+- Added a dialog with progress for the reset of the plugin: it deletes the objects, images and further entries in
+  several requests, so large amounts of data do not lead to a timeout
+- Added hooks "cfprop_uninstall_steps" and "cfprop_uninstall_time_limit" for the deletion of entries during the
+  uninstallation and the reset
 
 ### Changed
 
-- Changed global JS variables for better compatiblity with other plugins
+- The uninstallation deletes the entries of the plugin within a time limit; if entries remain, it is aborted with a
+  hint before WordPress deletes the plugin, and deleting the plugin again goes on where it stopped (WP-CLI without
+  time limit)
+- Entries, which could not be deleted (e.g. as another plugin prevents it), no longer block the uninstallation or
+  the reset
+- With Connector for Propstack Pro active, the reset also deletes the projects
+
+### Fixed
+
+- Fixed endless loop, which let requests hang, if the stored API key could not be decrypted (e.g. after moving the
+  website); errors of the encryption are now logged only once a day
+- Fixed settings for maps, filters and sortings, which remained in the database after the uninstallation
+- Fixed PHPStan findings with the WordPress stubs 7.2 (IDs of posts, names of taxonomies, inner blocks)
 
 ## [3.2.1] - 07.12.2026
 

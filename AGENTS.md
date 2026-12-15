@@ -97,6 +97,12 @@ The release zip contains only what `bin/build-release.sh collect` lists. `AGENTS
 - Permissions of the key differ between v1 and v2 (`KnowledgeCenter\InsufficientPermissions`). A 401/403 must lead to a message that names the missing permission.
 - The light plugin only reads from Propstack. Anything that writes to Propstack belongs to Pro.
 
+## Uninstallation and reset
+
+- Mass data (objects, imported files, queue; Pro adds projects) are deleted in steps (`Uninstaller::get_steps()`, filter `cfprop_uninstall_steps`) one by one until a deadline (`get_deadline()`, 20 s or 60 % of `max_execution_time`, no limit in WP-CLI). Everything else (terms, settings, tables, roles, options) is removed by `finish()` only when no entries remain.
+- `uninstall.php` runs `uninstall()`: if entries remain, `abort()` stops before WordPress deletes the files and shows a hint; deleting again goes on. The reset runs the same steps in the AJAX dialog (`reset_plugin_by_ajax()`, `load_more`), WP-CLI `reset_plugin` uses `run()` without limit.
+- Entries which cannot be deleted are skipped (`cfprop_uninstall_skipped`) and never counted as remaining. Keep every step idempotent: a run may stop after any entry.
+
 ## Abilities
 
 `Abilities`, `Display_Abilities`, `Template_Abilities` register WordPress abilities (category `connector-for-propstack`, e.g. `get-objects`, `start-import`, `save-template`) for MCP clients. Site operators switch them off under *Advanced settings > Abilities* (*Provide abilities*, `Abilities_Settings`). Abilities which save settings or templates support `dry_run` (default: only show what would change). Keep this for new abilities which change something, and never return secrets (API keys) from an ability.

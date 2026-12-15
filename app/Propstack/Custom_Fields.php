@@ -925,7 +925,7 @@ class Custom_Fields {
 		$result[ self::LIST_META_KEY ] = $names;
 
 		// remove values of existing objects, which are no longer used.
-		if ( ! $is_new_object ) {
+		if ( ! $is_new_object && $post_id > 0 ) {
 			// get the custom fields of the last import of this object.
 			$previous_names = get_post_meta( $post_id, self::LIST_META_KEY, true );
 			if ( is_array( $previous_names ) ) {
@@ -973,6 +973,11 @@ class Custom_Fields {
 	 * @return void
 	 */
 	private function remove_old_format( int $post_id, array $values ): void {
+		// bail if no valid post-ID is given.
+		if ( $post_id <= 0 ) {
+			return;
+		}
+
 		// get the old list.
 		$old_names = get_post_meta( $post_id, self::OLD_LIST_META_KEY, true );
 

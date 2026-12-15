@@ -875,6 +875,47 @@ Source: [app/Plugin/Setup.php](Plugin/Setup.php), [line 562](Plugin/Setup.php#L5
 
 ## Filters
 
+### `cfprop_uninstall_time_limit`
+
+*Filter the max. seconds a request may use to delete the entries of this plugin during
+its uninstallation or its reset.*
+
+**Arguments**
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$seconds` | `int` | The max. seconds (default 20).
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`3.3.0` | Available since 3.3.0.
+
+Source: [app/Plugin/Uninstaller.php](Plugin/Uninstaller.php), [line 131](Plugin/Uninstaller.php#L131-L139)
+
+### `cfprop_uninstall_steps`
+
+*Filter the steps to delete the entries of this plugin during its uninstallation or its reset.*
+
+Each step deletes the posts of one post type (optional only with a given meta key) one by
+one via its callback, until the time limit of the request is reached. The steps run in the
+order of their priority.
+
+**Arguments**
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$steps` | `array<string,array{label: string, post_type: string, meta_key: string, priority: int, callback: callable}>` | The steps.
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`3.3.0` | Available since 3.3.0.
+
+Source: [app/Plugin/Uninstaller.php](Plugin/Uninstaller.php), [line 193](Plugin/Uninstaller.php#L193-L204)
+
 ### `cfprop_queue_fields`
 
 *Filter the list of fields for the Propstack queue.*

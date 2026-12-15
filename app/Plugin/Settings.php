@@ -21,6 +21,7 @@ use easySettingsForWordPress\Fields\TextInfo;
 use easySettingsForWordPress\Page;
 use easySettingsForWordPress\Section;
 use easySettingsForWordPress\Tab;
+use ConnectorForPropstack\Dependencies\easyTransientsForWordPress\Transients;
 use ConnectorForPropstack\Propstack\KnowledgeCenter\InsufficientPermissions;
 use ConnectorForPropstack\Propstack\PostTypes\ImmoObject;
 
@@ -78,6 +79,7 @@ class Settings {
 
 		// use admin actions.
 		add_action( 'admin_action_cfprop_reset', array( $this, 'reset_plugin_by_request' ) );
+		add_action( 'wp_ajax_cfprop_reset_plugin', array( $this, 'reset_plugin_by_ajax' ) );
 
 		// never return the API key via the REST API.
 		add_filter( 'rest_pre_get_setting', array( $this, 'hide_api_key_in_rest' ), 10, 3 );
@@ -625,11 +627,12 @@ class Settings {
 				'<p><strong>' . __( 'Do you really want to reset any settings and data for the plugin Connector for Propstack?', 'connector-for-propstack' ) . '</strong></p>',
 				'<p>' . __( 'This will not only reset all settings, but also remove all objects and associated data.', 'connector-for-propstack' ) . '</p>',
 				'<p>' . __( 'You can then setup the plugin again.', 'connector-for-propstack' ) . '</p>',
+				'<p>' . __( 'With many objects and images this may take a while. Please keep this page open until the reset has been finished.', 'connector-for-propstack' ) . '</p>',
 				'<p><strong>' . __( 'We recommend creating a backup before resetting the plugin.', 'connector-for-propstack' ) . '</strong></p>',
 			),
 			'buttons'   => array(
 				array(
-					'action'  => 'location.href="' . $reset_url . '";',
+					'action'  => 'propstack_connector_reset("' . esc_attr( ProcessHandler::get_instance()->create_id() ) . '");',
 					'variant' => 'primary',
 					'text'    => __( 'Yes, reset it', 'connector-for-propstack' ),
 				),
@@ -789,6 +792,9 @@ class Settings {
 	/**
 	 * Reset the plugin by request.
 	 *
+	 * Fallback for the dialog, which resets the plugin via AJAX: deletes the entries until the
+	 * time limit is reached. If entries remain, a hint asks to reset the plugin again.
+	 *
 	 * @return void
 	 * @noinspection PhpNoReturnAttributeCanBeAddedInspection
 	 */
@@ -802,15 +808,141 @@ class Settings {
 			exit;
 		}
 
-		// uninstall all data of the current site only (not network-wide).
-		Uninstaller::get_instance()->run( false );
+		// delete the entries of the current site only (not network-wide) until the time limit is reached.
+		$remaining = Uninstaller::get_instance()->delete_bulk_data( Uninstaller::get_instance()->get_deadline() );
 
-		// run installer tasks for the current site only.
-		Installer::get_instance()->activation( false );
+		// show a hint and forward the user back, if entries remain.
+		if ( $remaining > 0 ) {
+			$transient_obj = Transients::get_instance()->add();
+			$transient_obj->set_name( 'propstack_connector_reset_not_finished' );
+			/* translators: %1$d will be replaced by a number. */
+			$transient_obj->set_message( '<strong>' . __( 'The plugin has not been reset yet.', 'connector-for-propstack' ) . '</strong> ' . sprintf( _n( '%1$d entry (e.g. an object or an image) could not be deleted in the available time. Please reset the plugin again: the reset goes on where it stopped.', '%1$d entries (e.g. objects or images) could not be deleted in the available time. Please reset the plugin again: the reset goes on where it stopped.', $remaining, 'connector-for-propstack' ), $remaining ) );
+			$transient_obj->set_type( 'error' );
+			$transient_obj->save();
+			wp_safe_redirect( (string) wp_get_referer() );
+			exit;
+		}
+
+		// remove all other data and run the installer tasks.
+		$this->finish_reset();
 
 		// forward user to the dashboard.
 		wp_safe_redirect( Setup::get_instance()->get_setup_link() );
 		exit;
+	}
+
+	/**
+	 * Reset the plugin via AJAX in multiple requests.
+	 *
+	 * Each request deletes entries (objects, images and further entries) until the time limit is
+	 * reached and answers with "load_more", as long as entries remain. If no entries remain, all
+	 * other data are removed and the installer runs.
+	 *
+	 * @return void
+	 */
+	public function reset_plugin_by_ajax(): void {
+		// check nonce.
+		check_ajax_referer( 'cfprop-reset', 'nonce' );
+
+		// bail if capability is not granted.
+		if ( ! current_user_can( $this->get_settings_obj()->get_capability() ) ) {
+			wp_send_json_error();
+		}
+
+		// get the process ID from the request.
+		$process_id = filter_input( INPUT_POST, 'process_id', FILTER_SANITIZE_FULL_SPECIAL_CHARS );
+		if ( ! is_string( $process_id ) ) {
+			$process_id = '';
+		}
+
+		// get the uninstaller and the deadline.
+		$uninstaller = Uninstaller::get_instance();
+		$deadline    = $uninstaller->get_deadline();
+
+		// get the process handler.
+		$process_handler = ProcessHandler::get_instance();
+		$process_handler->set_id( $process_id );
+
+		// initialize the progress with the first request.
+		if ( 0 === $process_handler->get_max_count() ) {
+			$process_handler->set_count( 0 );
+			$process_handler->set_max_count( $uninstaller->count_bulk_data() );
+		}
+		$process_handler->set_status( __( 'Reset of the plugin is running', 'connector-for-propstack' ) );
+		$process_handler->set_running( time() );
+
+		// delete the entries of the current site only (not network-wide) until the time limit is reached.
+		$remaining = $uninstaller->delete_bulk_data(
+			$deadline,
+			false,
+			static function ( string $label ) use ( $process_handler ): void {
+				$process_handler->set_status( $label );
+				$process_handler->update_count( 1 );
+			}
+		);
+
+		// correct the progress: entries could be deleted with others (e.g. images with their object).
+		$process_handler->set_count( max( 0, $process_handler->get_max_count() - $remaining ) );
+
+		// go on with the next request, if entries remain.
+		if ( $remaining > 0 ) {
+			wp_send_json( array( 'load_more' => 1 ) );
+		}
+
+		// get the number of entries, which could not be deleted, before the uninstaller removes this list.
+		$skipped = $uninstaller->count_skipped();
+
+		// remove all other data and run the installer tasks.
+		$this->finish_reset();
+
+		// collect the texts for the result.
+		$texts = array(
+			'<p><strong>' . __( 'The plugin has been reset.', 'connector-for-propstack' ) . '</strong></p>',
+			'<p>' . __( 'All settings, objects and associated data have been removed. You can now setup the plugin again.', 'connector-for-propstack' ) . '</p>',
+		);
+		if ( $skipped > 0 ) {
+			/* translators: %1$d will be replaced by a number. */
+			$texts[] = '<p>' . sprintf( _n( '%1$d entry could not be deleted, e.g. because another plugin prevented it.', '%1$d entries could not be deleted, e.g. because another plugin prevented it.', $skipped, 'connector-for-propstack' ), $skipped ) . '</p>';
+		}
+
+		// set the result (the values of the process have been removed with the other data, so they are set again).
+		$process_handler->set_id( $process_id );
+		$process_handler->set_max_count( max( 1, $process_handler->get_max_count() ) );
+		$process_handler->set_count( $process_handler->get_max_count() );
+		$process_handler->set_status( __( 'The plugin has been reset.', 'connector-for-propstack' ) );
+		$process_handler->set_message(
+			array(
+				'detail' => array(
+					'className' => 'cfprop-dialog',
+					'title'     => __( 'Reset plugin', 'connector-for-propstack' ),
+					'texts'     => $texts,
+					'buttons'   => array(
+						array(
+							'action'  => 'location.href="' . esc_url( Setup::get_instance()->get_setup_link() ) . '";',
+							'variant' => 'primary',
+							'text'    => __( 'Setup the plugin', 'connector-for-propstack' ),
+						),
+					),
+				),
+			)
+		);
+		$process_handler->set_running( 0 );
+
+		// send ok.
+		wp_send_json( array( 'load_more' => 0 ) );
+	}
+
+	/**
+	 * Finish the reset: remove all other data of the current site and run the installer tasks.
+	 *
+	 * @return void
+	 */
+	private function finish_reset(): void {
+		// remove all other data of the current site only (not network-wide).
+		Uninstaller::get_instance()->finish( false );
+
+		// run installer tasks for the current site only.
+		Installer::get_instance()->activation( false );
 	}
 
 	/**
