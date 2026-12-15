@@ -8,6 +8,10 @@
   the key is then not stored in the database and the setting is shown readonly
 - Added hook "cfprop_api_key_changed" which runs if the API key in the constant has been changed
 
+### Changed
+
+- Changed global JS variables for better compatiblity with other plugins
+
 ## [3.2.1] - 07.12.2026
 
 ### Changed

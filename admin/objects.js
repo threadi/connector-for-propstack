@@ -71,7 +71,7 @@ function propstack_connector_object_file_delete( process_id ) {
   });
 }
 
-let import_running = false;
+let cfprop_import_running = false;
 // marker for progress timeout.
 let propstack_connector_progress_timeout = false;
 // marker to show the result dialog only once per process.
@@ -111,7 +111,7 @@ function propstack_connector_start_ajax_process( config ) {
   }, 20 );
 
   // mark in JS as running.
-  import_running = true;
+  cfprop_import_running = true;
   propstack_connector_result_shown = false;
   propstack_connector_chunk_retries = 0;
   propstack_connector_info_retries = 0;
@@ -149,7 +149,7 @@ function propstack_connector_run_ajax_chunk( config ) {
       }
       else {
         // mark import as not running.
-        import_running = false;
+        cfprop_import_running = false;
       }
     },
     error: function( jqXHR, textStatus, errorThrown ) {
@@ -175,7 +175,7 @@ function propstack_connector_run_ajax_chunk( config ) {
  */
 function propstack_connector_stop_with_error( errorThrown ) {
   // mark import as not running and stop the polling.
-  import_running = false;
+  cfprop_import_running = false;
   clearTimeout( propstack_connector_progress_timeout );
 
   // bail if the result or an error has already been shown.
@@ -202,7 +202,7 @@ function propstack_connector_ajax_process( config ) {
     },
     error: function( jqXHR, textStatus, errorThrown ) {
       // retry while the process is still running, the request may have been dropped.
-      if ( import_running && propstack_connector_info_retries < propstack_connector_max_retries ) {
+      if ( cfprop_import_running && propstack_connector_info_retries < propstack_connector_max_retries ) {
         propstack_connector_info_retries++;
         propstack_connector_progress_timeout = setTimeout( function () {
           propstack_connector_ajax_process( config )
@@ -227,7 +227,7 @@ function propstack_connector_ajax_process( config ) {
 
       // handle an invalid response like an error.
       if( false === dialog_config ) {
-        if ( import_running && propstack_connector_info_retries < propstack_connector_max_retries ) {
+        if ( cfprop_import_running && propstack_connector_info_retries < propstack_connector_max_retries ) {
           propstack_connector_info_retries++;
           propstack_connector_progress_timeout = setTimeout( function () {
             propstack_connector_ajax_process( config )
@@ -262,7 +262,7 @@ function propstack_connector_ajax_process( config ) {
        * If import is not running and error occurred, show the error.
        * If import is not running and no error occurred, show ok-message.
        */
-      if (running >= 1 || import_running) {
+      if (running >= 1 || cfprop_import_running) {
         // remember the timeout so it can be stopped on an error.
         propstack_connector_progress_timeout = setTimeout( function () {
           propstack_connector_ajax_process( config )
