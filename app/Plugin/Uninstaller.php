@@ -253,6 +253,7 @@ class Uninstaller {
 			'cfprop_files_to_import_offset',
 			'cfprop_files_import_lock',
 			'cfprop_import_current_object',
+			Api_Key::FINGERPRINT_OPTION,
 			\ConnectorForPropstack\Propstack\Custom_Fields::OPTION,
 		);
 

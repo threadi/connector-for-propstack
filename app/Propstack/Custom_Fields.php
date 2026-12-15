@@ -152,6 +152,7 @@ class Custom_Fields {
 		add_action( 'update_option_propstack_connector_api_key', array( $this, 'reset_not_allowed' ), 10, 0 );
 		add_action( 'add_option_propstack_connector_api_key', array( $this, 'reset_not_allowed' ), 10, 0 );
 		add_action( 'update_option_propstack_connector_api_version', array( $this, 'reset_not_allowed' ), 10, 0 );
+		add_action( 'cfprop_api_key_changed', array( $this, 'reset_not_allowed' ), 10, 0 );
 
 		// format the values of custom fields.
 		add_filter( 'cfprop_field_type', array( $this, 'set_field_type' ), 10, 2 );

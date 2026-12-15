@@ -129,6 +129,10 @@ If you use the API v2, the key additionally needs read permissions for "Properti
 
 A read-only key is sufficient. The plugin never needs write access to your CRM.
 
+= Can I define the API key in the wp-config.php? =
+
+Yes. Add `define( 'CFPROP_API_KEY', 'your-api-key' );` to your wp-config.php. The plugin then uses this key instead of the setting, does not store it in the database and shows the setting readonly. This also applies to Connector for Propstack Pro. To use the setting again, remove the constant.
+
 = Will my objects be found by Google? =
 
 Yes. Every object becomes a regular WordPress post type entry with its own URL, its own title tag and its own meta-description. Your list and detail views are delivered as indexable HTML from your own domain, so search engines treat them as your content. SEO plugins such as Yoast SEO, Rank Math or SEOPress can be used on them like on any other page.

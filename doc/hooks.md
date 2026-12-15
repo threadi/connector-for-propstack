@@ -844,6 +844,22 @@ Version | Description
 
 Source: [app/Propstack/Files.php](Propstack/Files.php), [line 1748](Propstack/Files.php#L1748-L1754)
 
+### `cfprop_api_key_changed`
+
+*Run if the used API key has been changed via the constant "CFPROP_API_KEY".*
+
+Hint: changes of the setting are announced by the hooks "add_option_propstack_connector_api_key"
+and "update_option_propstack_connector_api_key" of WordPress.
+
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`3.3.0` | Available since 3.3.0.
+
+Source: [app/Plugin/Api_Key.php](Plugin/Api_Key.php), [line 277](Plugin/Api_Key.php#L277-L285)
+
 ### `cfprop_setup_completed`
 
 *Run additional tasks if the setup is marked as completed.*

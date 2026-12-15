@@ -227,7 +227,12 @@ class Settings {
 		$description  = sprintf( __( 'Get the API key in your Propstack account <a href="%1$s" target="_blank">here (open new window)</a>.', 'connector-for-propstack' ), Helper::get_propstack_api_page_url() );
 		$description .= ' ' . __( 'Please make sure that the permissions of the API key are set accordingly, as they differ between the API v1 and the API v2.', 'connector-for-propstack' ) . ' ' . ( new InsufficientPermissions() )->get_link( __( 'Show the required permissions', 'connector-for-propstack' ) ) . '.';
 		$field->set_description( $description );
-		if ( ! Setup::get_instance()->is_completed() ) {
+		if ( Api_Key::get_instance()->is_defined_by_constant() ) {
+			// show the field readonly with a hint, if the API key is defined via constant.
+			/* translators: %1$s will be replaced by the name of the constant. */
+			$field->set_description( sprintf( __( 'The API key is defined by the constant %1$s in the wp-config.php and can only be changed there.', 'connector-for-propstack' ), '<code>' . Api_Key::CONSTANT . '</code>' ) . ' ' . $description );
+			$field->set_readonly( true );
+		} elseif ( ! Setup::get_instance()->is_completed() ) {
 			$field->set_placeholder( __( 'Enter your API key', 'connector-for-propstack' ) );
 		}
 		$setting->set_field( $field );

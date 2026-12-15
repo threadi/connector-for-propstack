@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Added the constant "CFPROP_API_KEY" to define the API key for Propstack in the wp-config.php instead of the settings;
+  the key is then not stored in the database and the setting is shown readonly
+- Added hook "cfprop_api_key_changed" which runs if the API key in the constant has been changed
+
 ## [3.2.1] - 07.12.2026
 
 ### Changed

@@ -123,7 +123,7 @@ Abilities which change something support `dry_run`: call them with `dry_run: tru
 
 **Don't**
 
-- Ask the user to paste the API key into the chat. It is entered in *Settings > API* only.
+- Ask the user to paste the API key into the chat. It is entered in *Settings > API* only, or defined as constant `CFPROP_API_KEY` in the wp-config.php (the setting is then readonly).
 - Delete objects, files or reset the plugin without asking. Deleting objects also deletes their images (unless *Preserve files*). Name what would be removed and wait for agreement.
 - Tell the user to edit the PHP files of the plugin - updates overwrite them. Templates can be overridden in the theme.
 - Switch to API v2 lightly: it is beta, delivers fewer fields, and needs other permissions and a new import.

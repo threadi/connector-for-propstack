@@ -93,6 +93,7 @@ The release zip contains only what `bin/build-release.sh collect` lists. `AGENTS
 
 - Every request goes through `Propstack\ApiRequest`: no redirects (they would forward the API key), the key is anonymized and personal data masked in the log, one retry on HTTP 429. Do not call `wp_remote_*` for the Propstack API directly.
 - The API key (`propstack_connector_api_key`) is stored encrypted (`Plugin\Crypt`, read/save callbacks of the setting); `get_option()` returns it decrypted. Never log, echo or return it (also not in abilities or REST).
+- Alternatively the key is defined by the constant `CFPROP_API_KEY` (`Plugin\Api_Key`): `get_option()` then returns the constant, the setting is readonly and never saved. Always read the key with `get_option()` (Pro too), never from the database directly. A changed constant is detected via a fingerprint and announced with the action `cfprop_api_key_changed` (changes of the setting with the option hooks of WordPress).
 - Permissions of the key differ between v1 and v2 (`KnowledgeCenter\InsufficientPermissions`). A 401/403 must lead to a message that names the missing permission.
 - The light plugin only reads from Propstack. Anything that writes to Propstack belongs to Pro.
 
