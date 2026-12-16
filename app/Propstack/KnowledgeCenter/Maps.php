@@ -65,11 +65,11 @@ class Maps extends KnowledgeCenter_Base {
 		$text .= $this->get_list(
 			array(
 				/* translators: %1$s will be replaced by a link to the settings. */
-				sprintf( __( '<strong>Map service:</strong> choose OpenStreetMap or Google Maps under %1$s. Google Maps needs your own API key from the Google Cloud Console with the "Maps JavaScript API".', 'connector-for-propstack' ), $this->get_settings_link( __( 'Settings > Maps', 'connector-for-propstack' ), 'propstack_connector_maps' ) ),
+				sprintf( __( '<strong>Map service:</strong> choose OpenStreetMap or Google Maps under %1$s, or "None" to show no maps at all. Google Maps needs your own API key from the Google Cloud Console with the "Maps JavaScript API".', 'connector-for-propstack' ), $this->get_settings_link( __( 'Settings > Maps', 'connector-for-propstack' ), 'propstack_connector_maps' ) ),
 				__( '<strong>Privacy:</strong> by default the map is loaded only after the visitor clicked on it, as the map service receives the IP address of the visitor. Visitors can allow all maps at once. Mention the map service in your privacy policy.', 'connector-for-propstack' ),
 				__( '<strong>Consent tools:</strong> if your consent tool blocks the map service on its own, disable the consent of this plugin. Consent tools can load all maps via the JavaScript event <code>cfprop-maps-consent</code> on the document or via <code>window.cfpropMaps.loadAll()</code>.', 'connector-for-propstack' ),
 				__( '<strong>Hidden address:</strong> objects whose address is hidden in Propstack are shown as approximate area (about 1 km) or not at all, as set in the settings. Their exact location is never sent to the browser.', 'connector-for-propstack' ),
-				__( '<strong>No map is shown:</strong> the object has no coordinates in Propstack, the field for the coordinates is hidden, or the API key for Google Maps is missing.', 'connector-for-propstack' ),
+				__( '<strong>No map is shown:</strong> the object has no coordinates in Propstack, the field for the coordinates is hidden, the API key for Google Maps is missing, or no map service is chosen.', 'connector-for-propstack' ),
 				__( '<strong>Many visitors:</strong> the tile servers of OpenStreetMap are not meant for websites with many visitors. Enter the URL of a commercial provider or your own tile server in the settings.', 'connector-for-propstack' ),
 			)
 		);

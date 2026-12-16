@@ -38,6 +38,13 @@ class Maps {
 	public const PROVIDER_GOOGLE = 'google';
 
 	/**
+	 * The name for "no map service": maps are not shown at all.
+	 *
+	 * @since 3.3.0
+	 */
+	public const PROVIDER_NONE = 'none';
+
+	/**
 	 * The default URL for the tiles of OpenStreetMap.
 	 */
 	public const DEFAULT_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
@@ -116,7 +123,7 @@ class Maps {
 		$provider_setting->set_section( $service_section );
 		$field = new Select( $settings_obj );
 		$field->set_title( __( 'Map service', 'connector-for-propstack' ) );
-		$field->set_description( __( 'Choose the service which provides the maps on your website.', 'connector-for-propstack' ) );
+		$field->set_description( __( 'Choose the service which provides the maps on your website. With "None", no maps are shown in frontend, also not where a map widget or block is used.', 'connector-for-propstack' ) );
 		$field->set_options( $this->get_providers() );
 		$field->set_sanitize_callback( array( $this, 'sanitize_provider' ) );
 		$provider_setting->set_field( $field );
@@ -309,11 +316,49 @@ class Maps {
 		 * Filter the list of supported map services.
 		 *
 		 * A new map service needs its own handling in the JavaScript of the maps (see js/map.js).
+		 * The entry "none" (no maps) is always added after this filter.
 		 *
 		 * @since 3.0.0 Available since 3.0.0.
 		 * @param array<string,string> $providers List of map services (internal name => label).
 		 */
-		return apply_filters( 'cfprop_map_providers', $providers );
+		$providers = apply_filters( 'cfprop_map_providers', $providers );
+		if ( ! is_array( $providers ) ) {
+			$providers = array();
+		}
+
+		// add the option without map service (always available, also if the filter removes it).
+		$providers[ self::PROVIDER_NONE ] = __( 'None (do not show maps)', 'connector-for-propstack' );
+
+		// return the list.
+		return $providers;
+	}
+
+	/**
+	 * Return whether maps are enabled, i.e. a map service is chosen.
+	 *
+	 * With the map service "none", the map widgets and blocks show nothing in frontend
+	 * and no scripts or styles of the maps are loaded.
+	 *
+	 * @since 3.3.0
+	 *
+	 * @return bool
+	 */
+	public function is_enabled(): bool {
+		// bail if no map service is chosen.
+		if ( self::PROVIDER_NONE === $this->get_provider() ) {
+			return false;
+		}
+
+		/**
+		 * Filter whether maps are enabled.
+		 *
+		 * Return false to hide all maps, e.g. on single pages. Maps without a chosen map service
+		 * could not be enabled with this filter.
+		 *
+		 * @since 3.3.0 Available since 3.3.0.
+		 * @param bool $enabled True if maps are shown.
+		 */
+		return (bool) apply_filters( 'cfprop_map_enabled', true );
 	}
 
 	/**
@@ -356,6 +401,9 @@ class Maps {
 	 * @return bool
 	 */
 	public function is_usable(): bool {
+		if ( ! $this->is_enabled() ) {
+			return false;
+		}
 		if ( self::PROVIDER_GOOGLE === $this->get_provider() ) {
 			return '' !== $this->get_google_api_key();
 		}
@@ -654,6 +702,11 @@ class Maps {
 	 * @return void
 	 */
 	public function enqueue_assets( bool $with_cluster = false ): void {
+		// bail if maps are not enabled.
+		if ( ! $this->is_enabled() ) {
+			return;
+		}
+
 		// register them, if not done yet.
 		if ( ! wp_script_is( 'cfprop-map', 'registered' ) ) {
 			$this->register_assets();
@@ -850,6 +903,7 @@ class Maps {
 		return array(
 			'provider'             => $this->get_provider(),
 			'providers'            => $this->get_providers(),
+			'enabled'              => $this->is_enabled(),
 			'usable'               => $this->is_usable(),
 			'google_api_key_set'   => '' !== $this->get_google_api_key(),
 			'google_map_id'        => $this->sanitize_key( get_option( 'propstack_connector_map_google_map_id', '' ) ),

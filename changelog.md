@@ -11,6 +11,9 @@
   several requests, so large amounts of data do not lead to a timeout
 - Added hooks "cfprop_uninstall_steps" and "cfprop_uninstall_time_limit" for the deletion of entries during the
   uninstallation and the reset
+- Added the map service "None" in the settings for maps: no maps are shown in frontend, the map widgets and blocks
+  output nothing and no scripts or styles of the maps are loaded
+- Added hook "cfprop_map_enabled" to hide all maps
 
 ### Changed
 

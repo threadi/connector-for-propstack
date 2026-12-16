@@ -283,6 +283,14 @@ class Map extends Widget_Base {
 		// get the maps object.
 		$maps = Maps::get_instance();
 
+		// bail if maps are not enabled (no map service chosen): show nothing, only a hint in the preview of editors.
+		if ( ! $maps->is_enabled() ) {
+			if ( $this->show_placeholders() ) {
+				return '<p class="cfprop-map-empty"><em>' . esc_html__( 'Maps are disabled, as no map service is chosen in the settings of Connector for Propstack. The map is not shown in frontend.', 'connector-for-propstack' ) . '</em></p>';
+			}
+			return '';
+		}
+
 		// get the source.
 		$source = $this->get_source( $attributes );
 
