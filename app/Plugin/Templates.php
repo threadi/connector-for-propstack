@@ -482,7 +482,11 @@ class Templates {
 	 *
 	 * @return array<string,mixed>
 	 */
-	public function add_kses_html( array $allowed_tags, string $context ): array {
+	public function add_kses_html( array $allowed_tags, mixed $context ): array {
+		if( ! is_string( $context ) ) {
+			$context = '';
+		}
+
 		// bail if context is not "post" (checked first, as this filter is called very often).
 		if ( 'post' !== $context ) {
 			return $allowed_tags;

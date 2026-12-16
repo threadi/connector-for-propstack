@@ -27,6 +27,7 @@
   website); errors of the encryption are now logged only once a day
 - Fixed settings for maps, filters and sortings, which remained in the database after the uninstallation
 - Fixed PHPStan findings with the WordPress stubs 7.2 (IDs of posts, names of taxonomies, inner blocks)
+- Fixed KSES error in WordPress 7.2 if third party plugins use the parameters faulty
 
 ## [3.2.1] - 07.12.2026
 
