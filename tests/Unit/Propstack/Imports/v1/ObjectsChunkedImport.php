@@ -643,13 +643,36 @@ class ObjectsChunkedImport extends ConnectorForPropstackTestCase {
 		$prevent_one = fn( bool $prevent, array $immo_object ) => 43 === absint( $immo_object['id'] );
 		add_filter( 'cfprop_prevent_import_of_object', $prevent_one, 10, 2 );
 
+		// the reasons are in the log only in debug mode (its default depends on the environment).
+		update_option( 'propstack_connector_debug', 1 );
 		$texts = $this->get_dialog_texts_of_complete_import();
+		update_option( 'propstack_connector_debug', 0 );
 
 		remove_filter( 'cfprop_prevent_import_of_object', $prevent_one );
 
 		$this->assertStringContainsString( '1 object has been imported.', $texts );
 		$this->assertStringContainsString( '1 object has not been imported because', $texts );
 		$this->assertStringContainsString( 'tab=propstack_connector_logs', $texts );
+	}
+
+	/**
+	 * Test that the dialog links to the debug mode for the prevented objects, if it is disabled.
+	 *
+	 * @return void
+	 */
+	public function test_dialog_links_to_debug_mode_for_prevented_objects(): void {
+		// prevent the import of one of the two objects.
+		$prevent_one = fn( bool $prevent, array $immo_object ) => 43 === absint( $immo_object['id'] );
+		add_filter( 'cfprop_prevent_import_of_object', $prevent_one, 10, 2 );
+
+		update_option( 'propstack_connector_debug', 0 );
+		$texts = $this->get_dialog_texts_of_complete_import();
+
+		remove_filter( 'cfprop_prevent_import_of_object', $prevent_one );
+
+		$this->assertStringContainsString( '1 object has not been imported because', $texts );
+		$this->assertStringContainsString( 'subtab=propstack_connector_advanced_plugin_settings', $texts );
+		$this->assertStringNotContainsString( 'tab=propstack_connector_logs', $texts );
 	}
 
 	/**

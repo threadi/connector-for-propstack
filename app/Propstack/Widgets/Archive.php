@@ -108,16 +108,10 @@ class Archive extends Widget_Base {
 		// add settings to use the templates.
 		$attributes['classes']          = trim( 'cfprop-objects default-max-width ' . ( isset( $attributes['classes'] ) && is_string( $attributes['classes'] ) ? $attributes['classes'] : '' ) );
 		$attributes['listing_template'] = ! empty( $attributes['listing_template'] ) && is_string( $attributes['listing_template'] ) && array_key_exists( $attributes['listing_template'], Templates::get_instance()->get_archive_templates() ) ? $attributes['listing_template'] : 'default';
-		$attributes['templates']        = ! empty( $attributes['templates'] ) ? $this->get_list_attribute( $attributes['templates'] ) : array(
-			'thumbnail',
-			'location_object_type',
-			'title',
-			'values',
-			'detail_link',
-		);
+		$attributes['templates']        = ! empty( $attributes['templates'] ) ? $this->get_list_attribute( $attributes['templates'] ) : $this->get_default_templates( $attributes );
 		$attributes['query']            = ImmoObjects::get_instance()->get_objects_query( $query_params );
 		$attributes['lang']             = Languages::get_instance()->get_current_lang();
-		$attributes['sorting']          = $this->show_sorting( $attributes ) ? Sortings::get_instance()->get_output( $query_params, array( 'classes' => '' ) ) : '';
+		$attributes['sorting']          = $this->show_sorting( $attributes ) ? Sortings::get_instance()->get_output( $query_params, array( 'classes' => $this->get_sorting_classes( $attributes ) ) ) : '';
 
 		// get pagination.
 		$query                    = array(
@@ -181,6 +175,40 @@ class Archive extends Widget_Base {
 	}
 
 	/**
+	 * Return the default list of template parts for each object in the list, in their order.
+	 *
+	 * They are used if the attribute "templates" of the widget is empty.
+	 *
+	 * @param array<string,mixed> $attributes The attributes of the archive widget.
+	 *
+	 * @return array<int,string>
+	 */
+	public function get_default_templates( array $attributes = array() ): array {
+		$templates = array(
+			'thumbnail',
+			'location_object_type',
+			'title',
+			'values',
+			'detail_link',
+		);
+
+		/**
+		 * Filter the default list of template parts for each object in the list of objects.
+		 *
+		 * Each name is used for the action "cfprop_template_<name>". The list is only used if the widget,
+		 * block or shortcode does not set its own list via the attribute "templates".
+		 *
+		 * @since 3.3.0 Available since 3.3.0.
+		 * @param array<int,string>   $templates  List of template parts in their order.
+		 * @param array<string,mixed> $attributes The attributes of the archive widget.
+		 */
+		$filtered = apply_filters( 'cfprop_archive_default_templates', $templates, $attributes );
+
+		// use the list only if it is not empty.
+		return empty( $filtered ) ? $templates : array_values( $filtered );
+	}
+
+	/**
 	 * Return whether the selection for the sorting should be shown above the list.
 	 *
 	 * It could be disabled per widget via the attribute "show_sorting" (e.g. "0" in the shortcode).
@@ -190,7 +218,7 @@ class Archive extends Widget_Base {
 	 * @return bool
 	 */
 	private function show_sorting( array $attributes ): bool {
-		$show = ! isset( $attributes['show_sorting'] ) || ! in_array( $attributes['show_sorting'], array( false, 0, '0', 'no', 'false' ), true );
+		$show = ! isset( $attributes['show_sorting'] ) || ! in_array( $attributes['show_sorting'], array( false, 0, '0', 'no', 'off', 'false' ), true );
 
 		/**
 		 * Filter whether the selection for the sorting is shown above the list of objects.
@@ -203,14 +231,42 @@ class Archive extends Widget_Base {
 	}
 
 	/**
+	 * Return the CSS classes for the selection of the sorting, e.g. for its position.
+	 *
+	 * The sorting is shown on the right side above the list. With the attribute "sorting_position"
+	 * set to "left" it is shown on the left side.
+	 *
+	 * @since 3.3.0 Available since 3.3.0.
+	 * @param array<string,mixed> $attributes The attributes of the widget.
+	 *
+	 * @return string
+	 */
+	public function get_sorting_classes( array $attributes ): string {
+		$position = isset( $attributes['sorting_position'] ) && is_string( $attributes['sorting_position'] ) && 'left' === $attributes['sorting_position'] ? 'left' : 'right';
+
+		/**
+		 * Filter the CSS classes for the selection of the sorting above the list of objects.
+		 *
+		 * @since 3.3.0 Available since 3.3.0.
+		 * @param string              $classes    The CSS classes (separated by spaces).
+		 * @param array<string,mixed> $attributes The attributes of the archive widget.
+		 */
+		return (string) apply_filters( 'cfprop_archive_sorting_classes', 'cfprop-sorting-' . $position, $attributes );
+	}
+
+	/**
 	 * Return the params this widget supports (for the shortcode description).
 	 *
 	 * @return array<string,array<string,mixed>>
 	 */
 	public function get_params(): array {
 		$params = array(
-			'show_sorting' => array(
+			'show_sorting'     => array(
 				'label'    => __( 'Set to "0" to hide the selection for the sorting above this list.', 'connector-for-propstack' ),
+				'required' => false,
+			),
+			'sorting_position' => array(
+				'label'    => __( 'Set to "left" to show the selection for the sorting on the left side above this list (default: right).', 'connector-for-propstack' ),
 				'required' => false,
 			),
 		);

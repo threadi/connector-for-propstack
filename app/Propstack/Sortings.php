@@ -87,6 +87,7 @@ class Sortings {
 		add_action( 'init', array( $this, 'add_settings' ), 22 ); // after the tab for objects has been added.
 		add_action( 'wp_enqueue_scripts', array( $this, 'register_assets' ) );
 		add_action( 'enqueue_block_assets', array( $this, 'register_assets' ) );
+		add_action( 'enqueue_block_assets', array( $this, 'enqueue_editor_styles' ) );
 		add_action( 'pre_get_posts', array( $this, 'sort_main_query' ), 20 );
 		add_filter( 'query_loop_block_query_vars', array( $this, 'sort_query_loop_block' ), 20 );
 		add_filter( 'posts_clauses', array( $this, 'add_order_to_sql' ), 10, 2 );
@@ -880,6 +881,29 @@ class Sortings {
 			array(),
 			Helper::get_file_version( Helper::get_plugin_path() . 'css/sorting.css' ),
 		);
+	}
+
+	/**
+	 * Enqueue the styles of the sorting in the block editor.
+	 *
+	 * The block editor renders the lists via REST, so the styles enqueued during the output are not loaded there.
+	 * Without them, the sorting would be shown on another position than in frontend.
+	 *
+	 * @since 3.3.0 Available since 3.3.0.
+	 * @return void
+	 */
+	public function enqueue_editor_styles(): void {
+		// bail if this is not the backend (the frontend loads the styles with the output).
+		if ( ! is_admin() ) {
+			return;
+		}
+
+		// bail if the sorting is not enabled.
+		if ( ! $this->is_enabled() ) {
+			return;
+		}
+
+		wp_enqueue_style( 'cfprop-sorting' );
 	}
 
 	/**

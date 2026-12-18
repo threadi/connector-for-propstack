@@ -17,4 +17,8 @@
 	&.cfprop-sorting-js .cfprop-sorting-button {
 		display: none;
 	}
+	/* position above the list: right (default) or left. */
+	&.cfprop-sorting-left {
+		justify-content: flex-start;
+	}
 }

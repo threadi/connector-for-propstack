@@ -4,6 +4,12 @@
 
 ### Added
 
+- Added hooks "cfprop_archive_default_templates" for the default parts of each object in the list of objects and
+  "cfprop_archive_entry_output" to replace the content of an object in this list (used by Connector for Propstack Pro)
+- Added attribute "sorting_position" (right or left) for the sorting above the list of objects and hook
+  "cfprop_archive_sorting_classes"
+- Added hooks "cfprop_knowledge_center_edit_view_hints" and "cfprop_knowledge_center_show_objects_hints" for the
+  hints in the knowledge center, which depend on the theme (used by Connector for Propstack Pro for page builders)
 - Added the constant "CFPROP_API_KEY" to define the API key for Propstack in the wp-config.php instead of the settings;
   the key is then not stored in the database and the setting is shown readonly
 - Added hook "cfprop_api_key_changed" which runs if the API key in the constant has been changed
@@ -26,6 +32,7 @@
 
 ### Fixed
 
+- Fixed position of the sorting above the list of objects in the block editor (left instead of right as in frontend)
 - Fixed endless loop, which let requests hang, if the stored API key could not be decrypted (e.g. after moving the
   website); errors of the encryption are now logged only once a day
 - Fixed settings for maps, filters and sortings, which remained in the database after the uninstallation

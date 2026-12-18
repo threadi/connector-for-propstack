@@ -322,9 +322,6 @@ class Maps {
 		 * @param array<string,string> $providers List of map services (internal name => label).
 		 */
 		$providers = apply_filters( 'cfprop_map_providers', $providers );
-		if ( ! is_array( $providers ) ) {
-			$providers = array();
-		}
 
 		// add the option without map service (always available, also if the filter removes it).
 		$providers[ self::PROVIDER_NONE ] = __( 'None (do not show maps)', 'connector-for-propstack' );
