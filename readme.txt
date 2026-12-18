@@ -119,7 +119,7 @@ Every new release of this plugin is only published if it meets the following con
 
 The free version imports your objects of the types "Apartment", "House" and "Garage" and displays them on your website with filter, list view and detail view. The list view shows up to 10 objects. It is free to use, permanently.
 
-The Pro version displays your objects without any limit and adds all remaining object types such as "Plot", "Office" and "Store", projects with their units, considerably more data fields, 19 widgets with ready-made templates for page builders, additional blocks, contact forms that submit inquiries directly into Propstack, and personal support. The annual licence also includes up to 3 hours of setup service. You can find the current pricing on [our website](https://laolaweb.com/en/plugins/propstack-wordpress-plugin/).
+The Pro version displays your objects without any limit and adds all remaining object types such as "Plot", "Office" and "Store", projects with their units, considerably more data fields, 29 widgets (18 for objects, 11 for projects) with ready-made templates for page builders, additional blocks, contact forms that submit inquiries directly into Propstack, and personal support. The annual licence also includes up to 3 hours of setup service. You can find the current pricing on [our website](https://laolaweb.com/en/plugins/propstack-wordpress-plugin/).
 
 = How do I create an API key in Propstack? =
 
