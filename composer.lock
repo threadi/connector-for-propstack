@@ -88,16 +88,16 @@
         },
         {
             "name": "threadi/easy-settings-for-wordpress",
-            "version": "3.10.0",
+            "version": "3.12.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/threadi/easy-settings-for-wordpress.git",
-                "reference": "cfaae91a11584bb9e77c931e0898499b8a11dc1b"
+                "reference": "06460fc99f6f41a4f34fd0bea87d0b27195463c1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/threadi/easy-settings-for-wordpress/zipball/cfaae91a11584bb9e77c931e0898499b8a11dc1b",
-                "reference": "cfaae91a11584bb9e77c931e0898499b8a11dc1b",
+                "url": "https://api.github.com/repos/threadi/easy-settings-for-wordpress/zipball/06460fc99f6f41a4f34fd0bea87d0b27195463c1",
+                "reference": "06460fc99f6f41a4f34fd0bea87d0b27195463c1",
                 "shasum": ""
             },
             "require": {
@@ -139,9 +139,9 @@
             "description": "Provides a settings wrapper for WordPress plugins and themes.",
             "support": {
                 "issues": "https://github.com/threadi/easy-settings-for-wordpress/issues",
-                "source": "https://github.com/threadi/easy-settings-for-wordpress/tree/3.10.0"
+                "source": "https://github.com/threadi/easy-settings-for-wordpress/tree/3.12.0"
             },
-            "time": "2026-11-14T23:52:10+00:00"
+            "time": "2026-12-13T13:32:16+00:00"
         },
         {
             "name": "threadi/easy-setup-for-wordpress",
