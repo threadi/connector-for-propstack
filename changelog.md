@@ -29,6 +29,9 @@
 - Entries, which could not be deleted (e.g. as another plugin prevents it), no longer block the uninstallation or
   the reset
 - With Connector for Propstack Pro active, the reset also deletes the projects
+- Optimized the message if too many objects would be deleted after an import: it no longer claims that Propstack does
+  not deliver these objects (they could also be excluded by a restriction), mentions that they have not been updated
+  and contains the hint where the objects excluded by a restriction can be found
 
 ### Fixed
 
