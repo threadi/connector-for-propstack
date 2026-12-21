@@ -409,4 +409,26 @@ class Widgets extends ConnectorForPropstackTestCase {
 			wp_delete_post( $post_id, true );
 		}
 	}
+
+	/**
+	 * Test that the single view has a fixed layout, which is only changeable via hook or attribute.
+	 *
+	 * @return void
+	 */
+	public function test_default_templates_of_single_widget(): void {
+		$defaults = array( 'thumbnail', 'marketing_type', 'key_facts', 'property_details', '2column_content', 'gallery' );
+		$single   = \ConnectorForPropstack\Propstack\Widgets\Single::get_instance();
+		$this->assertSame( $defaults, $single->get_default_templates() );
+
+		// the hook could change the list.
+		$change = static fn(): array => array( 'gallery', 'thumbnail' );
+		add_filter( 'cfprop_single_default_templates', $change );
+		$this->assertSame( array( 'gallery', 'thumbnail' ), $single->get_default_templates() );
+		remove_filter( 'cfprop_single_default_templates', $change );
+
+		// an empty list is ignored.
+		add_filter( 'cfprop_single_default_templates', '__return_empty_array' );
+		$this->assertSame( $defaults, $single->get_default_templates() );
+		remove_filter( 'cfprop_single_default_templates', '__return_empty_array' );
+	}
 }

@@ -20,6 +20,8 @@
 - Added the map service "None" in the settings for maps: no maps are shown in frontend, the map widgets and blocks
   output nothing and no scripts or styles of the maps are loaded
 - Added hook "cfprop_map_enabled" to hide all maps
+- Added hook "cfprop_single_default_templates" for the default parts of the single view of an object (used by Connector
+  for Propstack Pro)
 
 ### Changed
 
