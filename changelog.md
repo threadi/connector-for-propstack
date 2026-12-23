@@ -20,6 +20,10 @@
 - Added the map service "None" in the settings for maps: no maps are shown in frontend, the map widgets and blocks
   output nothing and no scripts or styles of the maps are loaded
 - Added hook "cfprop_map_enabled" to hide all maps
+- Added CSS classes for each field, where they were missing: in the widget "Object data", in the parts "values", "location
+  and object type" and "broker" of the views and for the description (e.g. "cfprop-field-price"), incl. classes for the
+  rows with label and value ("cfprop-field-row", "cfprop-field-row-price", "cfprop-field-label")
+- Added support for own CSS classes via the attribute "classes" in the shortcode for the object data
 - Added hook "cfprop_single_default_templates" for the default parts of the single view of an object (used by Connector
   for Propstack Pro)
 

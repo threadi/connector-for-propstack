@@ -328,11 +328,8 @@ class Templates {
 	 * @return void
 	 */
 	public function show_location_and_object_type( ImmoObject $immo_object ): void {
-		// get the zip code for this object.
-		$zip_code = $this->get_visible_field_value( $immo_object, new ZipCode() );
-
-		// get the city for this object.
-		$city = $this->get_visible_field_value( $immo_object, new City() );
+		// get the zip code and the city for this object.
+		$location = trim( $this->get_field_value_html( $immo_object, new ZipCode() ) . ' ' . $this->get_field_value_html( $immo_object, new City() ) );
 
 		// get the object type.
 		$object_type_term = wp_get_object_terms( $immo_object->get_id(), ObjectType::get_instance()->get_name() );
@@ -343,8 +340,8 @@ class Templates {
 
 		// output.
 		echo '<div class="cfprop-location-object-type">';
-		echo '<p>' . esc_html( trim( $zip_code . ' ' . $city ) ) . '</p>';
-		echo '<p>' . esc_html( $object_type ) . '</p>';
+		echo '<p class="cfprop-location">' . wp_kses_post( $location ) . '</p>';
+		echo '<p class="cfprop-object-type">' . esc_html( $object_type ) . '</p>';
 		echo '</div>';
 	}
 
@@ -367,29 +364,19 @@ class Templates {
 	 * @return void
 	 */
 	public function show_values( ImmoObject $immo_object ): void {
-		// get the total rent.
-		$total_rent = $this->get_visible_field_value( $immo_object, new TotalRent() );
-
-		// get the price.
-		$price = $this->get_visible_field_value( $immo_object, new Price() );
-
-		// get the living space.
-		$living_space = $this->get_visible_field_value( $immo_object, new LivingSpace() );
-
-		// get the net floor space.
-		$net_floor_space = $this->get_visible_field_value( $immo_object, new NetFloorSpace() );
-
 		// output only the values, which are set (empty paragraphs would shift the others, e.g. with the spacing of block themes).
 		echo '<div class="cfprop-values"><div class="cfprop-costs">';
-		foreach ( array( $total_rent, $price ) as $value ) {
-			if ( '' !== trim( (string) $value ) ) {
-				echo '<p>' . esc_html( (string) $value ) . '</p>';
+		foreach ( array( new TotalRent(), new Price() ) as $field ) {
+			$value = $this->get_field_value_html( $immo_object, $field );
+			if ( '' !== $value ) {
+				echo '<p>' . wp_kses_post( $value ) . '</p>';
 			}
 		}
 		echo '</div><div class="cfprop-spaces">';
-		foreach ( array( $living_space, $net_floor_space ) as $value ) {
-			if ( '' !== trim( (string) $value ) ) {
-				echo '<p>' . esc_html( (string) $value ) . '</p>';
+		foreach ( array( new LivingSpace(), new NetFloorSpace() ) as $field ) {
+			$value = $this->get_field_value_html( $immo_object, $field );
+			if ( '' !== $value ) {
+				echo '<p>' . wp_kses_post( $value ) . '</p>';
 			}
 		}
 		echo '</div>';
@@ -441,8 +428,10 @@ class Templates {
 
 			// add the field to the list.
 			$fields[] = array(
-				'label' => $field->get_label(),
-				'value' => Taxonomies::get_instance()->get_field_value( $object_type_terms[0]->term_id, $field, false ),
+				'name'    => $field->get_name(),
+				'label'   => $field->get_label(),
+				'value'   => Taxonomies::get_instance()->get_field_value( $object_type_terms[0]->term_id, $field, false ),
+				'classes' => Fields::get_instance()->get_field_classes( $field ),
 			);
 		}
 
@@ -1080,6 +1069,29 @@ class Templates {
 	}
 
 	/**
+	 * Return the HTML-code for the value of a field on an object, with the same classes as the field widget uses.
+	 *
+	 * Returns an empty string if the field should not be visible in frontend or has no value.
+	 *
+	 * @param ImmoObject $immo_object The immo object.
+	 * @param Field_Base $field       The field.
+	 *
+	 * @return string
+	 */
+	private function get_field_value_html( ImmoObject $immo_object, Field_Base $field ): string {
+		// get the value.
+		$value = trim( $this->get_visible_field_value( $immo_object, $field ) );
+
+		// bail if no value is set.
+		if ( '' === $value ) {
+			return '';
+		}
+
+		// return the value with the classes of the field.
+		return '<span class="' . esc_attr( Fields::get_instance()->get_field_classes( $field ) ) . '">' . esc_html( $value ) . '</span>';
+	}
+
+	/**
 	 * Return the HTML-code for a row with label and value of a single field on the given object.
 	 *
 	 * Returns an empty string if the field should not be visible on this object.
@@ -1105,7 +1117,7 @@ class Templates {
 		}
 
 		// return the row.
-		return '<div class="wp-block-group"><p><span>' . wp_kses_post( $field->get_label() ) . esc_html( $separator ) . '</span></p>' . wp_kses_post( $value ) . '</div>';
+		return '<div class="wp-block-group cfprop-field-row cfprop-field-row-' . esc_attr( sanitize_html_class( $field->get_name() ) ) . '"><p class="cfprop-field-label"><span>' . wp_kses_post( $field->get_label() ) . esc_html( $separator ) . '</span></p>' . wp_kses_post( $value ) . '</div>';
 	}
 
 	/**

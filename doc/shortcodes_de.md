@@ -116,6 +116,12 @@ Aufbau des Shortcodes:
 * Standard: leer (d.h. es wird versucht as Objekt aus dem Aufruf der Seite zu erkennen)
 * verfügbare Werte: alle Object IDs von in WordPress importierten Objekten
 
+#### classes
+
+* Optional: eigene CSS-Klassen, durch Leerzeichen getrennt
+* Standard: leer
+* Unabhängig davon hat jedes Feld Klassen mit seinem Namen, z. B. `cfprop-field-price`
+
 ### Beispiel
 
 `[cfprop_widget_field field_name="address"]`
@@ -133,6 +139,12 @@ Aufbau des Shortcodes:
 * Standard: leer (d.h. es wird nichts ausgegeben)
 * verfügbare Felder: siehe Einstellungen > Connector for Propstack > Felder > Spalte "Interner Name"
 
+#### classes
+
+* Optional: eigene CSS-Klassen, durch Leerzeichen getrennt
+* Standard: leer
+* Die Klassen stehen an jeder Zeile. Unabhängig davon hat jede Zeile und jeder Wert Klassen mit dem Namen des Feldes, z. B. `cfprop-field-row-price` und `cfprop-field-price`
+
 ### Beispiel
 
 `[cfprop_widget_object_data object_data="address"]`
@@ -148,6 +160,12 @@ Aufbau des Shortcodes:
 * Angabe des Makler-Feldes, dessen Wert ausgegeben werden soll
 * Standard: leer (d.h. es wird nichts ausgegeben)
 * verfügbare Felder: siehe Einstellungen > Connector for Propstack > Felder > Makler > Spalte "Interner Name"
+
+#### classes
+
+* Optional: eigene CSS-Klassen, durch Leerzeichen getrennt
+* Standard: leer
+* Unabhängig davon hat jedes Feld Klassen mit seinem Namen, z. B. `cfprop-field-price`
 
 ### Beispiel
 
@@ -166,6 +184,12 @@ Aufbau des Shortcodes:
 * Angabe des auszugebenden Beschreibungs-Feldes
 * Standard: description_note
 * verfügbare Felder: siehe Einstellungen > Connector for Propstack > Felder > Spalte "Interner Name"
+
+#### classes
+
+* Optional: eigene CSS-Klassen, durch Leerzeichen getrennt
+* Standard: leer
+* Unabhängig davon hat jede Beschreibung eine Klasse mit ihrem Namen, z. B. `cfprop-description-description_note`
 
 ### Hinweis
 

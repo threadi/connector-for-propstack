@@ -431,4 +431,45 @@ class Widgets extends ConnectorForPropstackTestCase {
 		$this->assertSame( $defaults, $single->get_default_templates() );
 		remove_filter( 'cfprop_single_default_templates', '__return_empty_array' );
 	}
+
+	/**
+	 * Test that each value in the object data has the classes of its field, incl. own classes.
+	 *
+	 * @return void
+	 */
+	public function test_object_data_shortcode_with_classes(): void {
+		$this->set_request_object( $this->import_objects() );
+
+		$output = do_shortcode( '[cfprop_widget_object_data object_data="price" classes="my-class"]' );
+
+		$this->assertStringContainsString( '<p class="cfprop-field-row cfprop-field-row-price my-class">', $output );
+		$this->assertStringContainsString( '<strong class="cfprop-field-label">', $output );
+		$this->assertStringContainsString( '<span class="cfprop-field cfprop-field-price cfprop-field-type-price">180.000', $output );
+	}
+
+	/**
+	 * Test that the values in the list of objects have the classes of their fields.
+	 *
+	 * @return void
+	 */
+	public function test_archive_shortcode_with_field_classes(): void {
+		$this->import_objects();
+
+		$output = do_shortcode( '[cfprop_widget_archive]' );
+
+		foreach ( array( 'cfprop-field-price', 'cfprop-field-city', 'cfprop-location', 'cfprop-object-type' ) as $class_name ) {
+			$this->assertMatchesRegularExpression( '/class="[^"]*\b' . $class_name . '\b[^"]*"/', $output );
+		}
+	}
+
+	/**
+	 * Test that the description has a class with its name.
+	 *
+	 * @return void
+	 */
+	public function test_description_shortcode_with_classes(): void {
+		$this->set_request_object( $this->import_objects() );
+
+		$this->assertStringContainsString( 'class="my-class cfprop-description cfprop-description-description_note"', do_shortcode( '[cfprop_widget_description description_type="description_note" classes="my-class"]' ) );
+	}
 }
