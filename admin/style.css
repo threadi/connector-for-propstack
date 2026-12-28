@@ -375,3 +375,10 @@ body.post-type-cfprop_object, .etfw-transient, body.settings_page_connector-for-
 		box-shadow: 0 0 0 3px transparent;
 	}
 }
+
+/* the page for inquiries in the menu of the objects. */
+.cfprop-inquiries .card {
+	max-width: 760px;
+
+	ul { list-style: disc; margin-left: 1.5em; }
+}

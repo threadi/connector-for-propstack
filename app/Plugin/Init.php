@@ -12,6 +12,7 @@ defined( 'ABSPATH' ) || exit;
 
 use ConnectorForPropstack\PageBuilder\Page_Builders;
 use ConnectorForPropstack\Plugin\Admin\Admin;
+use ConnectorForPropstack\Plugin\Admin\Inquiries;
 use ConnectorForPropstack\Propstack\Propstack;
 
 /**
@@ -65,6 +66,9 @@ class Init {
 
 		// initialize the admin tasks.
 		Admin::get_instance()->init();
+
+		// initialize the menu item for inquiries.
+		Inquiries::get_instance()->init();
 
 		// initialize the roles.
 		Roles::get_instance()->init();

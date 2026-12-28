@@ -26,6 +26,8 @@
 - Added support for own CSS classes via the attribute "classes" in the shortcode for the object data
 - Added hook "cfprop_single_default_templates" for the default parts of the single view of an object (used by Connector
   for Propstack Pro)
+- Added the menu item "Inquiries" below the objects (after the brokers): it shows which inquiries Connector for
+  Propstack Pro sends to Propstack and what is already possible with the inquiry button
 
 ### Changed
 
