@@ -112,8 +112,10 @@ class Object_Data extends Widget_Base {
 
 			// add the field to the list.
 			$fields[] = array(
-				'label' => $field_obj->get_label(),
-				'value' => $value,
+				'name'    => $field_obj->get_name(),
+				'label'   => $field_obj->get_label(),
+				'value'   => $value,
+				'classes' => Fields::get_instance()->get_field_classes( $field_obj ),
 			);
 		}
 

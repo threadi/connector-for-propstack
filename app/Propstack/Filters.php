@@ -568,8 +568,8 @@ class Filters {
 			return true;
 		}
 
-		// hide it if the sub-tab for filters below the objects is not called.
-		if ( 'propstack_connector_objects' !== $tab || 'propstack_connector_filters' !== $subtab ) {
+		// hide it if the sub-tab for filters is not called. Without a requested sub-tab the filters could be the default one.
+		if ( 'propstack_connector_objects' !== $tab || ( ! is_null( $subtab ) && 'propstack_connector_filters' !== $subtab ) ) {
 			return true;
 		}
 

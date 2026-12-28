@@ -537,6 +537,90 @@ class CleanupSafety extends ConnectorForPropstackTestCase {
 	}
 
 	/**
+	 * Return the message of the skipped cleanup from the given import object.
+	 *
+	 * @param Objects $import_obj The import object.
+	 *
+	 * @return string
+	 */
+	private function get_cleanup_skipped_message( Objects $import_obj ): string {
+		foreach ( $import_obj->get_errors() as $error ) {
+			if ( 'propstack_object_import_cleanup_skipped' === $error->get_error_code() ) {
+				return $error->get_error_message();
+			}
+		}
+		return '';
+	}
+
+	/**
+	 * Test the message of a skipped cleanup if Propstack did not deliver the objects: no hint about prevented objects.
+	 *
+	 * @return void
+	 */
+	public function test_message_of_skipped_cleanup_without_restriction(): void {
+		$this->create_existing_objects( range( 1, 10 ) );
+
+		// the API delivers only 3 of 10 objects.
+		$this->api_ids = array( 1, 2, 3 );
+
+		// the hint must not be requested.
+		$hint = static fn(): string => 'TEST-HINT';
+		add_filter( 'cfprop_import_prevented_hint', $hint );
+
+		$message = $this->get_cleanup_skipped_message( $this->run_complete_import() );
+
+		remove_filter( 'cfprop_import_prevented_hint', $hint );
+
+		$this->assertStringContainsString( '7 of 10 existing objects were not part of this import', $message );
+		$this->assertStringContainsString( 'These objects have not been updated either.', $message );
+		$this->assertStringContainsString( 'at least 70 %', $message );
+		$this->assertStringNotContainsString( 'TEST-HINT', $message );
+	}
+
+	/**
+	 * Test the message of a skipped cleanup if a restriction excludes the objects: they are kept, but not
+	 * updated, and the message contains the hint where the reasons can be found, but not the reasons.
+	 *
+	 * @return void
+	 */
+	public function test_message_of_skipped_cleanup_with_restriction(): void {
+		$this->create_existing_objects( range( 1, 10 ) );
+
+		// the API delivers all objects, but a restriction allows only 3 of them.
+		$this->api_ids = range( 1, 10 );
+		$restriction   = static fn( bool $prevent, array $immo_object ): bool => absint( $immo_object['id'] ) > 3;
+		add_filter( 'cfprop_prevent_import_of_object', $restriction, 1000, 2 );
+
+		$reasons = static fn(): array => array( 'TEST-REASON' );
+		add_filter( 'cfprop_prevent_import_of_object_reasons', $reasons );
+
+		$hint = static fn( string $hint, int $prevented ): string => 'TEST-HINT-' . $prevented;
+		add_filter( 'cfprop_import_prevented_hint', $hint, 10, 2 );
+
+		$import_obj = $this->run_complete_import();
+
+		remove_filter( 'cfprop_prevent_import_of_object', $restriction, 1000 );
+		remove_filter( 'cfprop_prevent_import_of_object_reasons', $reasons );
+		remove_filter( 'cfprop_import_prevented_hint', $hint );
+
+		// no object has been removed.
+		$this->assertSame( range( 1, 10 ), $this->get_existing_propstack_ids() );
+
+		// only the allowed objects have been updated.
+		foreach ( $this->get_object_post_ids() as $post_id ) {
+			$is_updated = 1 !== absint( get_post_meta( $post_id, 'changed', true ) );
+			$this->assertSame( absint( get_post_meta( $post_id, 'object_id', true ) ) <= 3, $is_updated );
+		}
+
+		// the message contains the hint, but not the reasons.
+		$message = $this->get_cleanup_skipped_message( $import_obj );
+		$this->assertStringContainsString( '7 of 10 existing objects were not part of this import', $message );
+		$this->assertStringContainsString( '7 objects have not been imported because of', $message );
+		$this->assertStringContainsString( 'TEST-HINT-7', $message );
+		$this->assertStringNotContainsString( 'TEST-REASON', $message );
+	}
+
+	/**
 	 * Test that the cleanup removes the objects if the percentage setting allows it.
 	 *
 	 * @return void

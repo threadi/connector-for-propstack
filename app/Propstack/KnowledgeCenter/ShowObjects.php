@@ -72,15 +72,17 @@ class ShowObjects extends KnowledgeCenter_Base {
 		}
 
 		// show the hint depending on the environment.
-		switch ( $this->get_environment() ) {
+		$environment = $this->get_environment();
+		$hints       = '';
+		switch ( $environment ) {
 			case 'page_builder':
 				/* translators: %1$s will be replaced by the names of page builders, %2$s by a link to the Pro plugin. */
-				$text .= '<p>' . sprintf( __( 'You are using %1$s. To place and design your objects with it, you need %2$s. It provides widgets and ready-made templates for your page builder, so you can design the list and the detail view of your objects like the rest of your website. You also get personal support from us.', 'connector-for-propstack' ), '<strong>' . esc_html( implode( ', ', $this->get_active_unsupported_page_builders() ) ) . '</strong>', $this->get_pro_link() ) . '</p>';
+				$hints .= '<p>' . sprintf( __( 'You are using %1$s. To place and design your objects with it, you need %2$s. It provides widgets and ready-made templates for your page builder, so you can design the list and the detail view of your objects like the rest of your website. You also get personal support from us.', 'connector-for-propstack' ), '<strong>' . esc_html( implode( ', ', $this->get_active_unsupported_page_builders() ) ) . '</strong>', $this->get_pro_link() ) . '</p>';
 				break;
 
 			case 'block_theme':
-				$text .= '<p>' . __( 'Your theme is a <strong>block theme</strong>. You can use the blocks of this plugin on every page:', 'connector-for-propstack' ) . '</p>';
-				$text .= $this->get_list(
+				$hints .= '<p>' . __( 'Your theme is a <strong>block theme</strong>. You can use the blocks of this plugin on every page:', 'connector-for-propstack' ) . '</p>';
+				$hints .= $this->get_list(
 					array(
 						__( 'Add the block <em>List of objects</em> (optionally with the block <em>Filter</em>) to show your objects on any page.', 'connector-for-propstack' ),
 						__( 'Add the block <em>Single Object</em> to show one specific object.', 'connector-for-propstack' ),
@@ -88,12 +90,12 @@ class ShowObjects extends KnowledgeCenter_Base {
 					)
 				);
 				/* translators: %1$s will be replaced by a link to another help entry. */
-				$text .= '<p>' . sprintf( __( 'The design of the list and the detail view is controlled by templates in the Site Editor, see %1$s.', 'connector-for-propstack' ), $this->get_entry_link( 'edit_view', __( 'Where do I edit the view of my objects?', 'connector-for-propstack' ) ) ) . '</p>';
+				$hints .= '<p>' . sprintf( __( 'The design of the list and the detail view is controlled by templates in the Site Editor, see %1$s.', 'connector-for-propstack' ), $this->get_entry_link( 'edit_view', __( 'Where do I edit the view of my objects?', 'connector-for-propstack' ) ) ) . '</p>';
 				break;
 
 			default:
-				$text .= '<p>' . __( 'Your theme is a <strong>classic theme</strong>. You can show your objects on any page:', 'connector-for-propstack' ) . '</p>';
-				$text .= $this->get_list(
+				$hints .= '<p>' . __( 'Your theme is a <strong>classic theme</strong>. You can show your objects on any page:', 'connector-for-propstack' ) . '</p>';
+				$hints .= $this->get_list(
 					array(
 						__( 'In the block editor: add the block <em>List of objects</em> (optionally with the block <em>Filter</em>) or the block <em>Single Object</em>. Block patterns are available in the category <em>Connector for Propstack</em>.', 'connector-for-propstack' ),
 						/* translators: %1$s will be replaced by a shortcode, %2$s by a link to the documentation. */
@@ -101,9 +103,20 @@ class ShowObjects extends KnowledgeCenter_Base {
 					)
 				);
 				/* translators: %1$s will be replaced by a link to another help entry. */
-				$text .= '<p>' . sprintf( __( 'The list and the detail view of objects are output by the templates of this plugin, see %1$s.', 'connector-for-propstack' ), $this->get_entry_link( 'edit_view', __( 'Where do I edit the view of my objects?', 'connector-for-propstack' ) ) ) . '</p>';
+				$hints .= '<p>' . sprintf( __( 'The list and the detail view of objects are output by the templates of this plugin, see %1$s.', 'connector-for-propstack' ), $this->get_entry_link( 'edit_view', __( 'Where do I edit the view of my objects?', 'connector-for-propstack' ) ) ) . '</p>';
 				break;
 		}
+
+		/**
+		 * Filter the hints, how objects are shown on the website in the actual environment.
+		 *
+		 * E.g. Connector for Propstack Pro adds the widgets of the active page builders.
+		 *
+		 * @since 3.3.0 Available since 3.3.0.
+		 * @param string $hints       The hints as HTML.
+		 * @param string $environment The environment: "page_builder", "block_theme" or "classic_theme".
+		 */
+		$text .= (string) apply_filters( 'cfprop_knowledge_center_show_objects_hints', $hints, $environment );
 
 		// return the resulting text.
 		return $text;

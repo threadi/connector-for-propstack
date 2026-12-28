@@ -205,7 +205,7 @@ class Display_Abilities {
 			Abilities::ABILITY_CATEGORY . '/get-map-settings',
 			array(
 				'label'               => __( 'Get settings of the maps', 'connector-for-propstack' ),
-				'description'         => __( 'Returns the settings of the maps which show the location of objects: the map service (OpenStreetMap or Google Maps), whether an API key for Google Maps is set (the key itself is never returned), the consent, the zoom level, the height and how objects with hidden address are shown. Maps are placed with the widget or block "Map", see get-template-catalog.', 'connector-for-propstack' ),
+				'description'         => __( 'Returns the settings of the maps which show the location of objects: the map service (OpenStreetMap, Google Maps or "none" for no maps at all), whether an API key for Google Maps is set (the key itself is never returned), the consent, the zoom level, the height and how objects with hidden address are shown. Maps are placed with the widget or block "Map", see get-template-catalog.', 'connector-for-propstack' ),
 				'category'            => Abilities::ABILITY_CATEGORY,
 				'input_schema'        => array(
 					'type'    => 'object',
@@ -233,7 +233,7 @@ class Display_Abilities {
 					'properties' => array(
 						'provider'       => array(
 							'type'        => 'string',
-							'description' => __( 'The map service, see get-map-settings.', 'connector-for-propstack' ),
+							'description' => __( 'The map service, see get-map-settings. With "none", no maps are shown in frontend.', 'connector-for-propstack' ),
 							'enum'        => array_keys( Maps::get_instance()->get_providers() ),
 						),
 						'google_api_key' => array(

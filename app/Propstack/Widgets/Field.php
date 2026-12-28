@@ -14,11 +14,7 @@ defined( 'ABSPATH' ) || exit;
 
 use ConnectorForPropstack\Plugin\Templates;
 use ConnectorForPropstack\Propstack\Field_Base;
-use ConnectorForPropstack\Propstack\FieldFormat_Base;
-use ConnectorForPropstack\Propstack\FieldFormats;
 use ConnectorForPropstack\Propstack\Fields;
-use ConnectorForPropstack\Propstack\FieldType_Base;
-use ConnectorForPropstack\Propstack\FieldTypes;
 use ConnectorForPropstack\Propstack\Taxonomies\ObjectType;
 use ConnectorForPropstack\Propstack\Widget_Base;
 
@@ -112,17 +108,8 @@ class Field extends Widget_Base {
 			$attributes['classes'] = '';
 		}
 
-		// add the field type as class.
-		$field_type = FieldTypes::get_instance()->get_field_type_by_name( $field->get_type() );
-		if ( $field_type instanceof FieldType_Base && ! empty( $field_type->get_name() ) ) {
-			$attributes['classes'] .= ' cfprop-field-type-' . sanitize_html_class( $field_type->get_name() );
-		}
-
-		// add the field format as class.
-		$field_format = FieldFormats::get_instance()->get_field_format_by_name( $field->get_output_format() );
-		if ( $field_format instanceof FieldFormat_Base && ! empty( $field_format->get_name() ) ) {
-			$attributes['classes'] .= ' cfprop-field-format-' . sanitize_html_class( $field_format->get_name() );
-		}
+		// add the field type and the field format as classes.
+		$attributes['classes'] .= ' ' . Fields::get_instance()->get_field_type_classes( $field );
 
 		// return the value of the given description type in this object.
 		$field_value = Fields::get_instance()->get_field_value( $immo_object->get_id(), $field, false );

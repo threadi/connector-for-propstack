@@ -672,6 +672,23 @@ class Import_Base {
 			return $texts;
 		}
 
+		// add the objects which have not been imported.
+		$texts[] = '<p>' . $this->get_prevented_text( $prevented ) . '</p>';
+
+		// return the resulting list.
+		return $texts;
+	}
+
+	/**
+	 * Return the text which names the amount of objects which have not been imported because of a restriction.
+	 *
+	 * It contains the hint where the reasons can be found.
+	 *
+	 * @param int $prevented The amount of objects which have not been imported because of a restriction.
+	 *
+	 * @return string
+	 */
+	private function get_prevented_text( int $prevented ): string {
 		/* translators: %1$s will be replaced by a URL. */
 		$hint = '<br><span class="cfprop-pro-hint">' . sprintf( __( 'With <a href="%1$s">Connector for Propstack Pro</a>, you will receive a list of the relevant objects.', 'connector-for-propstack' ), esc_url( Helper::get_pro_url() ) ) . '</span> ' . sprintf( __( 'Alternatively, you can <a href="%1$s">enable debug mode for imports</a> and then check the log after the next import.', 'connector-for-propstack' ), esc_url( Settings::get_instance()->get_url( 'propstack_connector_advanced', 'propstack_connector_advanced_plugin_settings' ) ) );
 		if ( 1 === absint( get_option( 'propstack_connector_debug' ) ) ) {
@@ -689,12 +706,48 @@ class Import_Base {
 		 */
 		$hint = (string) apply_filters( 'cfprop_import_prevented_hint', $hint, $prevented );
 
-		// add the objects which have not been imported.
+		// return the text.
 		/* translators: %1$d will be replaced by the amount of objects, %2$s with an URL. */
-		$texts[] = '<p>' . sprintf( _n( '%1$d object has not been imported because of <a href="%2$s">your restrictions</a>.', '%1$d objects have not been imported because of <a href="%2$s">your restrictions</a>.', $prevented, 'connector-for-propstack' ), $prevented, Settings::get_instance()->get_url( 'propstack_connector_objects', 'propstack_connector_import_restrictions' ) ) . ' ' . $hint . '</p>';
+		return sprintf( _n( '%1$d object has not been imported because of <a href="%2$s">your restrictions</a>.', '%1$d objects have not been imported because of <a href="%2$s">your restrictions</a>.', $prevented, 'connector-for-propstack' ), $prevented, Settings::get_instance()->get_url( 'propstack_connector_objects', 'propstack_connector_import_restrictions' ) ) . ' ' . $hint;
+	}
 
-		// return the resulting list.
-		return $texts;
+	/**
+	 * Return the message for a cleanup which has been skipped, as it would remove too many objects.
+	 *
+	 * The affected objects are either not delivered by Propstack or excluded by a restriction. In both cases
+	 * they are not part of the import, so they are neither deleted nor updated. The reasons are not named here,
+	 * only the hint where they can be found is added.
+	 *
+	 * @param int   $obsolete_count The amount of objects which would be removed.
+	 * @param int   $existing_count The amount of existing objects.
+	 * @param float $max_ratio      The max. ratio of objects to remove, between 0 and 1.
+	 * @param int   $prevented      The amount of objects which have not been imported because of a restriction.
+	 *
+	 * @return string
+	 */
+	protected function get_cleanup_skipped_message( int $obsolete_count, int $existing_count, float $max_ratio, int $prevented ): string {
+		// get the percentage which is needed to allow this cleanup.
+		$needed_percent = min( 100, (int) ceil( $obsolete_count / max( 1, $existing_count ) * 100 ) );
+
+		// create the message.
+		$message = sprintf(
+			/* translators: %1$d will be replaced by the amount of objects to remove, %2$d by the amount of existing objects, %3$d by the configured percentage, %4$s by the URL of the setting, %5$d by the needed percentage, %6$s by the URL of the restrictions. */
+			__( '%1$d of %2$d existing objects were not part of this import and would be deleted. As this exceeds the limit of %3$d %% set in <a href="%4$s">Max. percentage of objects to delete</a>, no object has been deleted as a precaution. These objects have not been updated either.<br>Check <a href="%6$s">your restrictions</a>. If the deletion is intended, raise the limit to at least %5$d %% and run the import again.', 'connector-for-propstack' ),
+			$obsolete_count,
+			$existing_count,
+			(int) round( $max_ratio * 100 ),
+			esc_url( Settings::get_instance()->get_url( 'propstack_connector_advanced', 'propstack_connector_advanced_objects' ) ),
+			$needed_percent,
+			esc_url( Settings::get_instance()->get_url( 'propstack_connector_objects', 'propstack_connector_import_restrictions' ) )
+		);
+
+		// bail if no object has been excluded by a restriction.
+		if ( $prevented <= 0 ) {
+			return $message;
+		}
+
+		// add the hint where the reasons can be found.
+		return $message . '<br>' . $this->get_prevented_text( $prevented );
 	}
 
 	/**

@@ -89,6 +89,11 @@ class ImmoObject extends Post_Type {
 		// edit objects.
 		add_action( 'add_meta_boxes', array( $this, 'add_meta_boxes' ), 10, 2 );
 		add_action( 'add_meta_boxes', array( $this, 'remove_third_party_meta_boxes' ), PHP_INT_MAX );
+		add_action( 'edit_form_before_permalink', array( $this, 'show_title_as_readonly' ) );
+		add_action( 'admin_action_editpost', array( $this, 'protect_title_on_save' ) );
+
+		// show all objects in the list, independent of the user who imported them.
+		add_filter( 'views_edit-' . $this->get_name(), array( $this, 'remove_mine_view' ) );
 
 		// change third party support.
 		add_filter( 'brizy_settings_post_types', array( $this, 'brizy_settings_post_types' ) );
@@ -164,7 +169,9 @@ class ImmoObject extends Post_Type {
 				'delete_posts'       => 'do_not_allow',
 				'edit_post'          => 'read_' . $this->get_name(),
 				'edit_posts'         => 'read_' . $this->get_name(),
-				'edit_others_posts'  => 'do_not_allow',
+				// the author of an object is only the user who imported it: without this capability WordPress shows only the objects
+				// imported by the actual user in the list and prevents saving all others.
+				'edit_others_posts'  => 'read_' . $this->get_name(),
 				'read_post'          => 'read_' . $this->get_name(),
 				'read_posts'         => 'do_not_allow',
 				'publish_posts'      => 'do_not_allow',
@@ -228,6 +235,82 @@ class ImmoObject extends Post_Type {
 	 */
 	public function is_meta_change_allowed(): bool {
 		return current_user_can( Settings::get_instance()->get_settings_obj()->get_capability() );
+	}
+
+	/**
+	 * Remove the view "Mine" from the list of objects.
+	 *
+	 * It would show the objects imported by the actual user, which says nothing about the objects.
+	 *
+	 * @param array<string,string> $views List of views.
+	 *
+	 * @return array<string,string>
+	 */
+	public function remove_mine_view( array $views ): array {
+		unset( $views['mine'] );
+		return $views;
+	}
+
+	/**
+	 * Show the title of an object as readonly with a hint where it could be changed.
+	 *
+	 * @param WP_Post $post The post-object.
+	 *
+	 * @return void
+	 */
+	public function show_title_as_readonly( WP_Post $post ): void {
+		// bail if this is not our cpt.
+		if ( $this->get_name() !== $post->post_type ) {
+			return;
+		}
+
+		// get the URL of this object in Propstack.
+		$url = ImmoObjects::get_instance()->get_object( $post->ID )->get_url_to_propstack();
+
+		// show the hint.
+		?>
+		<p class="description cfprop-title-hint" id="cfprop-title-hint">
+			<?php
+			echo esc_html__( 'The title comes from Propstack and is updated with each import.', 'connector-for-propstack' );
+			?>
+			<a href="<?php echo esc_url( $url ); ?>" target="_blank"><?php echo esc_html__( 'Edit in Propstack', 'connector-for-propstack' ); ?></a>
+		</p>
+		<?php
+
+		// set the field, which is shown by WordPress directly before this hint, to readonly.
+		wp_print_inline_script_tag( "( function() { const title = document.getElementById( 'title' ); if ( title ) { title.readOnly = true; title.setAttribute( 'aria-describedby', 'cfprop-title-hint' ); } }() );" );
+	}
+
+	/**
+	 * Protect the title of objects if the edit form is saved.
+	 *
+	 * This hook does not run during imports, so they could still change the title.
+	 *
+	 * @return void
+	 */
+	public function protect_title_on_save(): void {
+		add_filter( 'wp_insert_post_data', array( $this, 'keep_title' ), 10, 2 );
+	}
+
+	/**
+	 * Use the existing title of an object instead of the one from the edit form.
+	 *
+	 * @param array<string,mixed> $data    The slashed data to save.
+	 * @param array<string,mixed> $postarr The given data.
+	 *
+	 * @return array<string,mixed>
+	 */
+	public function keep_title( array $data, array $postarr ): array {
+		// bail if this is not our cpt or if it does not exist yet.
+		if ( $this->get_name() !== $data['post_type'] || empty( $postarr['ID'] ) ) {
+			return $data;
+		}
+
+		// use the existing title.
+		$data['post_title'] = wp_slash( get_post_field( 'post_title', absint( $postarr['ID'] ), 'raw' ) );
+
+		// return the resulting data.
+		return $data;
 	}
 
 	/**

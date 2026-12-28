@@ -205,16 +205,8 @@ class Hide_Empty_Groups {
 	private function get_state( WP_Block $instance ): string {
 		$state = '';
 		foreach ( $instance->inner_blocks as $inner_block ) {
-			if ( ! $inner_block instanceof WP_Block ) {
-				continue;
-			}
-
-			// use the known result of our blocks or of inner blocks with our classes, otherwise check the inner blocks.
-			if ( ! is_null( $this->results ) && isset( $this->results[ $inner_block ] ) ) {
-				$inner_state = $this->results[ $inner_block ];
-			} else {
-				$inner_state = $this->get_state( $inner_block );
-			}
+			// get the state of this inner block.
+			$inner_state = $this->get_inner_state( $inner_block );
 
 			// combine the states: filled > no > empty > nothing.
 			if ( 'filled' === $inner_state ) {
@@ -225,5 +217,31 @@ class Hide_Empty_Groups {
 			}
 		}
 		return $state;
+	}
+
+	/**
+	 * Return the state of an inner block.
+	 *
+	 * Uses the known result of our blocks or of inner blocks with our classes, otherwise checks its inner blocks.
+	 *
+	 * Hint: depending on the version of WordPress, the list of inner blocks could return null for a block.
+	 *
+	 * @param WP_Block|null $inner_block The inner block.
+	 *
+	 * @return string
+	 */
+	private function get_inner_state( ?WP_Block $inner_block ): string {
+		// bail if no block is given.
+		if ( is_null( $inner_block ) ) {
+			return '';
+		}
+
+		// return the known result.
+		if ( ! is_null( $this->results ) && isset( $this->results[ $inner_block ] ) ) {
+			return $this->results[ $inner_block ];
+		}
+
+		// check its inner blocks.
+		return $this->get_state( $inner_block );
 	}
 }

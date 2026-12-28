@@ -67,12 +67,12 @@ class ApiV2Data extends KnowledgeCenter_Base {
 				sprintf( __( '<strong>Check the permissions of your API key:</strong> the API v2 needs additional permissions for <em>Properties_options</em> (texts of selection fields) and <em>Brokers</em> (data of brokers), see %1$s.', 'connector-for-propstack' ), $this->get_entry_link( 'insufficient_permissions', __( 'Insufficient Permissions for Propstack API', 'connector-for-propstack' ) ) ),
 				__( '<strong>Some fields are not available:</strong> Propstack delivers fewer fields via the API v2 than via the API v1. Fields which are not delivered are hidden as long as you use the API v2. If you miss data, please contact the Propstack support.', 'connector-for-propstack' ),
 				/* translators: %1$s will be replaced by a link to the settings. */
-				sprintf( __( '<strong>Run the import again:</strong> after changing the API version or the permissions, run the import of objects again under %1$s.', 'connector-for-propstack' ), $this->get_settings_link( __( 'Imports > Objects', 'connector-for-propstack' ), 'propstack_connector_import', 'propstack_connector_objects_import' ) ),
+				sprintf( __( '<strong>Run the import again:</strong> after changing the API version or the permissions, run the import of objects again under %1$s.', 'connector-for-propstack' ), $this->get_settings_link( __( 'Import > Objects', 'connector-for-propstack' ), 'propstack_connector_import', 'propstack_connector_objects_import' ) ),
 			)
 		);
 
 		/* translators: %1$s will be replaced by the name of the API version, %2$s by a link to the settings. */
-		$text .= '<p><em>' . sprintf( __( 'You are currently using the API %1$s. You can change it under %2$s.', 'connector-for-propstack' ), '<code>' . esc_html( (string) get_option( 'propstack_connector_api_version', 'v1' ) ) . '</code>', $this->get_settings_link( __( 'Settings > API', 'connector-for-propstack' ), 'propstack_connector_basic' ) ) . '</em></p>';
+		$text .= '<p><em>' . sprintf( __( 'You are currently using the API %1$s. You can change it under %2$s.', 'connector-for-propstack' ), '<code>' . esc_html( (string) get_option( 'propstack_connector_api_version', 'v1' ) ) . '</code>', $this->get_settings_link( __( 'Settings > Connection > API', 'connector-for-propstack' ), 'propstack_connector_basic' ) ) . '</em></p>';
 
 		// return the resulting text.
 		return $text;

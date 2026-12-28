@@ -120,8 +120,14 @@ class Taxonomy {
 		 */
 		$taxonomy_array = apply_filters( 'cfprop_taxonomy_' . $taxonomy_slug, $taxonomy_array, $taxonomy_slug );
 
+		// bail if the name is not usable for a taxonomy (WordPress expects a lowercase, non-empty name).
+		$name = strtolower( $this->get_name() );
+		if ( empty( $name ) ) {
+			return;
+		}
+
 		// register this taxonomy.
-		register_taxonomy( $this->get_name(), array( ImmoObject::get_instance()->get_name() ), $taxonomy_array );
+		register_taxonomy( $name, array( ImmoObject::get_instance()->get_name() ), $taxonomy_array );
 	}
 
 	/**

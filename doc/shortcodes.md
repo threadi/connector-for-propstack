@@ -32,7 +32,7 @@ Shortcode structure:
 #### show_sorting
 
 * Set to "0" to hide the selection for the sorting above this list
-* The sorting is managed under Settings > Connector for Propstack > Sorting
+* The sorting is managed under Settings > Connector for Propstack > Display > Sorting
 * Default: 1
 
 ### Example:
@@ -110,6 +110,12 @@ Shortcode structure:
 * Default: empty (i.e., nothing is output)
 * Available fields: see Settings > Connector for Propstack > Fields > "Internal Name" column
 
+#### classes
+
+* Optional: own CSS classes, separated by spaces
+* Default: empty
+* Each field also has classes with its name, e.g. `cfprop-field-price`
+
 ### Example
 
 `[cfprop_widget_field field_name="address"]`
@@ -127,6 +133,12 @@ Shortcode structure:
 * Default: empty (i.e., nothing is output)
 * Available fields: see Settings > Connector for Propstack > Fields > "Internal Name" column
 
+#### classes
+
+* Optional: own CSS classes, separated by spaces
+* Default: empty
+* The classes are added to each row. Each row and each value also have classes with the name of the field, e.g. `cfprop-field-row-price` and `cfprop-field-price`
+
 ### Example
 
 `[cfprop_widget_object_data object_data="address"]`
@@ -142,6 +154,12 @@ Shortcode structure:
 * Specifies the broker field whose value is to be output
 * Default: empty (i.e., nothing is output)
 * Available fields: see Settings > Connector for Propstack > Fields > Broker > "Internal Name" column
+
+#### classes
+
+* Optional: own CSS classes, separated by spaces
+* Default: empty
+* Each field also has classes with its name, e.g. `cfprop-field-price`
 
 ### Example
 
@@ -160,6 +178,12 @@ Shortcode structure:
 * Specifies the description field to be output
 * Default: description_note
 * Available fields: see Settings > Connector for Propstack > Fields > "Internal Name" column
+
+#### classes
+
+* Optional: own CSS classes, separated by spaces
+* Default: empty
+* Each description also has a class with its name, e.g. `cfprop-description-description_note`
 
 ### Note
 
@@ -197,7 +221,7 @@ Displays the gallery of a property.
 
 ## Map
 
-Shows the location of an object on a map of the map service chosen under Settings > Connector for Propstack > Maps (OpenStreetMap or Google Maps). The map is loaded only after the consent of the visitor, if enabled.
+Shows the location of an object on a map of the map service chosen under Settings > Connector for Propstack > Display > Maps (OpenStreetMap or Google Maps). The map is loaded only after the consent of the visitor, if enabled.
 
 Shortcode structure:
 

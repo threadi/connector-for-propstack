@@ -68,7 +68,7 @@ class Support extends KnowledgeCenter_Base {
 		$text .= $this->get_list(
 			array(
 				/* translators: %1$s will be replaced by a link to the settings. */
-				sprintf( __( '<strong>Enable the debug mode</strong> under %1$s and choose the affected categories. Then repeat the step which causes the problem.', 'connector-for-propstack' ), $this->get_settings_link( __( 'Advanced settings > Plugin', 'connector-for-propstack' ), 'propstack_connector_advanced', 'propstack_connector_advanced_plugin_settings' ) ),
+				sprintf( __( '<strong>Enable the debug mode</strong> under %1$s and choose the affected categories. Then repeat the step which causes the problem.', 'connector-for-propstack' ), $this->get_settings_link( __( 'System > General', 'connector-for-propstack' ), 'propstack_connector_advanced', 'propstack_connector_advanced_plugin_settings' ) ),
 				/* translators: %1$s will be replaced by a link to the log. */
 				sprintf( __( '<strong>Export the log</strong> via the button <em>Export as CSV</em> in %1$s.', 'connector-for-propstack' ), $this->get_settings_link( __( 'the log', 'connector-for-propstack' ), 'propstack_connector_logs' ) ),
 				__( '<strong>Describe the problem</strong> with the steps to reproduce it and, if possible, the Propstack ID of an affected object. Do not send your API key.', 'connector-for-propstack' ),

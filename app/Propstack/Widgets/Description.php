@@ -100,6 +100,9 @@ class Description extends Widget_Base {
 			$description_text = '<em>' . __( 'No description set.', 'connector-for-propstack' ) . '</em>';
 		}
 
+		// add the name of the description as class.
+		$attributes['classes'] = trim( ( isset( $attributes['classes'] ) && is_string( $attributes['classes'] ) ? $attributes['classes'] : '' ) . ' cfprop-description cfprop-description-' . sanitize_html_class( $field->get_name() ) );
+
 		// return the template with this value.
 		ob_start();
 

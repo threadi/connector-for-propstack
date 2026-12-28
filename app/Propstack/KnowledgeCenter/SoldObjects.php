@@ -53,7 +53,7 @@ class SoldObjects extends KnowledgeCenter_Base {
 	 */
 	public function get_text(): string {
 		/* translators: %1$s will be replaced by a link to the settings. */
-		$text  = '<p>' . sprintf( __( 'Objects which are no longer marketed in Propstack, e.g. because they are sold, rented or archived, are removed from your website with the next import. Their images are removed from the media library as well, unless you enable <em>Preserve files</em> under %1$s.', 'connector-for-propstack' ), $this->get_settings_link( __( 'Advanced settings > For objects', 'connector-for-propstack' ), 'propstack_connector_advanced', 'propstack_connector_advanced_objects' ) ) . '</p>';
+		$text  = '<p>' . sprintf( __( 'Objects which are no longer marketed in Propstack, e.g. because they are sold, rented or archived, are removed from your website with the next import. Their images are removed from the media library as well, unless you enable <em>Preserve files</em> under %1$s.', 'connector-for-propstack' ), $this->get_settings_link( __( 'System > Objects & images', 'connector-for-propstack' ), 'propstack_connector_advanced', 'propstack_connector_advanced_objects' ) ) . '</p>';
 		$text .= '<p>' . __( 'Links to these objects then end in a "Page not found" (error 404). Consider setting up redirects for their URLs, e.g. to the list of objects, so that existing links and search engine results still lead your visitors to your offers.', 'connector-for-propstack' ) . '</p>';
 
 		// return the resulting text.

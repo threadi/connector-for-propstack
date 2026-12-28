@@ -1815,4 +1815,41 @@ class Fields {
 	public function collect_field_meta( string $meta_key, mixed $meta_value ): void {
 		$this->collected_field_meta[ $meta_key ] = $meta_value;
 	}
+
+	/**
+	 * Return the CSS classes for the type and the format of a field, e.g. "cfprop-field-type-price".
+	 *
+	 * @param Field_Base $field The field.
+	 *
+	 * @return string
+	 */
+	public function get_field_type_classes( Field_Base $field ): string {
+		$classes = array();
+
+		// add the field type as class.
+		$field_type = FieldTypes::get_instance()->get_field_type_by_name( $field->get_type() );
+		if ( $field_type instanceof FieldType_Base && ! empty( $field_type->get_name() ) ) {
+			$classes[] = 'cfprop-field-type-' . sanitize_html_class( $field_type->get_name() );
+		}
+
+		// add the field format as class.
+		$field_format = FieldFormats::get_instance()->get_field_format_by_name( $field->get_output_format() );
+		if ( $field_format instanceof FieldFormat_Base && ! empty( $field_format->get_name() ) ) {
+			$classes[] = 'cfprop-field-format-' . sanitize_html_class( $field_format->get_name() );
+		}
+
+		// return the classes.
+		return implode( ' ', $classes );
+	}
+
+	/**
+	 * Return the CSS classes for the value of a field, the same ones as the field widget uses.
+	 *
+	 * @param Field_Base $field The field.
+	 *
+	 * @return string
+	 */
+	public function get_field_classes( Field_Base $field ): string {
+		return trim( 'cfprop-field cfprop-field-' . sanitize_html_class( $field->get_name() ) . ' ' . $this->get_field_type_classes( $field ) );
+	}
 }

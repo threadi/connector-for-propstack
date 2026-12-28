@@ -188,6 +188,9 @@ class Update {
 		// names of the encrypted settings. The name is also the context of each value.
 		$names = array( 'propstack_connector_api_key' );
 
+		// use the stored API key, not the one from the constant.
+		Api_Key::get_instance()->remove_filters();
+
 		foreach ( $names as $name ) {
 			// get the callbacks of the setting, if it is registered already.
 			$setting = Settings::get_instance()->get_settings_obj()->get_setting( $name );
@@ -222,5 +225,8 @@ class Update {
 				add_filter( 'pre_update_option_' . $name, $save, $save_priority, 3 );
 			}
 		}
+
+		// use the API key from the constant again, if it is defined.
+		Api_Key::get_instance()->add_filters();
 	}
 }

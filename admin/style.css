@@ -11,6 +11,11 @@
 	.column-cfprop-thumbnail { width: 160px }
 }
 
+.post-type-cfprop_object #titlediv {
+	#title[readonly] { background-color: #f0f0f1 }
+	.cfprop-title-hint { margin: 6px 0 0; padding: 0 10px }
+}
+
 .post-type-cfprop_object .postbox {
 	code {
 		display: block;

@@ -5,7 +5,7 @@
  * @param array<string,mixed> $attributes List of attributes for displaying templates.
  *
  * @package connector-for-propstack
- * @version: 3.0.0
+ * @version: 3.3.0
  */
 
 // prevent direct access.
@@ -21,7 +21,7 @@ $cfprop_sorting_id = wp_unique_id( 'cfprop-sorting-' );
 
 // output.
 ?>
-<form action="<?php echo esc_url( (string) $attributes['sorting_action'] ); ?>" method="<?php echo esc_attr( (string) $attributes['sorting_method'] ); ?>" class="cfprop-sorting default-max-width">
+<form action="<?php echo esc_url( (string) $attributes['sorting_action'] ); ?>" method="<?php echo esc_attr( (string) $attributes['sorting_method'] ); ?>" class="<?php echo esc_attr( trim( 'cfprop-sorting default-max-width ' . ( isset( $attributes['classes'] ) && is_string( $attributes['classes'] ) ? $attributes['classes'] : '' ) ) ); ?>">
 	<?php
 	// add the hidden fields, which keep the actual filter.
 	foreach ( (array) $attributes['sorting_hidden'] as $cfprop_name => $cfprop_value ) {

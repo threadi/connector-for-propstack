@@ -24,7 +24,7 @@ Version | Description
 ------- | -----------
 `3.0.0` | Available since 3.0.0.
 
-Source: [app/Propstack/Maps.php](Propstack/Maps.php), [line 670](Propstack/Maps.php#L670-L679)
+Source: [app/Propstack/Maps.php](Propstack/Maps.php), [line 723](Propstack/Maps.php#L723-L732)
 
 ### `cfprop_import_object_field`
 
@@ -844,6 +844,22 @@ Version | Description
 
 Source: [app/Propstack/Files.php](Propstack/Files.php), [line 1748](Propstack/Files.php#L1748-L1754)
 
+### `cfprop_api_key_changed`
+
+*Run if the used API key has been changed via the constant "CFPROP_API_KEY".*
+
+Hint: changes of the setting are announced by the hooks "add_option_propstack_connector_api_key"
+and "update_option_propstack_connector_api_key" of WordPress.
+
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`3.3.0` | Available since 3.3.0.
+
+Source: [app/Plugin/Api_Key.php](Plugin/Api_Key.php), [line 277](Plugin/Api_Key.php#L277-L285)
+
 ### `cfprop_setup_completed`
 
 *Run additional tasks if the setup is marked as completed.*
@@ -858,6 +874,47 @@ Version | Description
 Source: [app/Plugin/Setup.php](Plugin/Setup.php), [line 562](Plugin/Setup.php#L562-L567)
 
 ## Filters
+
+### `cfprop_uninstall_time_limit`
+
+*Filter the max. seconds a request may use to delete the entries of this plugin during
+its uninstallation or its reset.*
+
+**Arguments**
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$seconds` | `int` | The max. seconds (default 20).
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`3.3.0` | Available since 3.3.0.
+
+Source: [app/Plugin/Uninstaller.php](Plugin/Uninstaller.php), [line 131](Plugin/Uninstaller.php#L131-L139)
+
+### `cfprop_uninstall_steps`
+
+*Filter the steps to delete the entries of this plugin during its uninstallation or its reset.*
+
+Each step deletes the posts of one post type (optional only with a given meta key) one by
+one via its callback, until the time limit of the request is reached. The steps run in the
+order of their priority.
+
+**Arguments**
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$steps` | `array<string,array{label: string, post_type: string, meta_key: string, priority: int, callback: callable}>` | The steps.
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`3.3.0` | Available since 3.3.0.
+
+Source: [app/Plugin/Uninstaller.php](Plugin/Uninstaller.php), [line 193](Plugin/Uninstaller.php#L193-L204)
 
 ### `cfprop_queue_fields`
 
@@ -1132,6 +1189,7 @@ Source: [app/Propstack/Template_Abilities.php](Propstack/Template_Abilities.php)
 *Filter the list of supported map services.*
 
 A new map service needs its own handling in the JavaScript of the maps (see js/map.js).
+The entry "none" (no maps) is always added after this filter.
 
 **Arguments**
 
@@ -1145,7 +1203,28 @@ Version | Description
 ------- | -----------
 `3.0.0` | Available since 3.0.0.
 
-Source: [app/Propstack/Maps.php](Propstack/Maps.php), [line 308](Propstack/Maps.php#L308-L316)
+Source: [app/Propstack/Maps.php](Propstack/Maps.php), [line 315](Propstack/Maps.php#L315-L324)
+
+### `cfprop_map_enabled`
+
+*Filter whether maps are enabled.*
+
+Return false to hide all maps, e.g. on single pages. Maps without a chosen map service
+could not be enabled with this filter.
+
+**Arguments**
+
+Argument | Type | Description
+-------- | ---- | -----------
+`$enabled` | `bool` | True if maps are shown.
+
+**Changelog**
+
+Version | Description
+------- | -----------
+`3.3.0` | Available since 3.3.0.
+
+Source: [app/Propstack/Maps.php](Propstack/Maps.php), [line 352](Propstack/Maps.php#L352-L361)
 
 ### `cfprop_map_requires_consent`
 
@@ -1165,7 +1244,7 @@ Version | Description
 ------- | -----------
 `3.0.0` | Available since 3.0.0.
 
-Source: [app/Propstack/Maps.php](Propstack/Maps.php), [line 412](Propstack/Maps.php#L412-L420)
+Source: [app/Propstack/Maps.php](Propstack/Maps.php), [line 460](Propstack/Maps.php#L460-L468)
 
 ### `cfprop_map_location`
 
@@ -1176,7 +1255,7 @@ Argument | Type | Description
 `$location` |  | 
 `$immo_object` |  | 
 
-Source: [app/Propstack/Maps.php](Propstack/Maps.php), [line 565](Propstack/Maps.php#L565-L565)
+Source: [app/Propstack/Maps.php](Propstack/Maps.php), [line 613](Propstack/Maps.php#L613-L613)
 
 ### `cfprop_map_config`
 
@@ -1194,7 +1273,7 @@ Version | Description
 ------- | -----------
 `3.0.0` | Available since 3.0.0.
 
-Source: [app/Propstack/Maps.php](Propstack/Maps.php), [line 622](Propstack/Maps.php#L622-L628)
+Source: [app/Propstack/Maps.php](Propstack/Maps.php), [line 670](Propstack/Maps.php#L670-L676)
 
 ### `cfprop_show_frontend_hints`
 
@@ -1804,7 +1883,7 @@ Version | Description
 ------- | -----------
 `3.0.0` | Available since 3.0.0.
 
-Source: [app/Propstack/Widgets/Map.php](Propstack/Widgets/Map.php), [line 292](Propstack/Widgets/Map.php#L292-L301)
+Source: [app/Propstack/Widgets/Map.php](Propstack/Widgets/Map.php), [line 300](Propstack/Widgets/Map.php#L300-L309)
 
 ### `cfprop_widget_map_attributes`
 
@@ -1822,7 +1901,7 @@ Version | Description
 ------- | -----------
 `3.0.0` | Available since 3.0.0.
 
-Source: [app/Propstack/Widgets/Map.php](Propstack/Widgets/Map.php), [line 342](Propstack/Widgets/Map.php#L342-L348)
+Source: [app/Propstack/Widgets/Map.php](Propstack/Widgets/Map.php), [line 350](Propstack/Widgets/Map.php#L350-L356)
 
 ### `cfprop_widget_map_show_admin_hint`
 
@@ -1833,7 +1912,7 @@ Argument | Type | Description
 `true` |  | 
 `$attributes` |  | 
 
-Source: [app/Propstack/Widgets/Map.php](Propstack/Widgets/Map.php), [line 390](Propstack/Widgets/Map.php#L390-L390)
+Source: [app/Propstack/Widgets/Map.php](Propstack/Widgets/Map.php), [line 398](Propstack/Widgets/Map.php#L398-L398)
 
 ### `cfprop_widget_map_max_objects`
 
@@ -1843,7 +1922,7 @@ Argument | Type | Description
 -------- | ---- | -----------
 `$max` |  | 
 
-Source: [app/Propstack/Widgets/Map.php](Propstack/Widgets/Map.php), [line 452](Propstack/Widgets/Map.php#L452-L452)
+Source: [app/Propstack/Widgets/Map.php](Propstack/Widgets/Map.php), [line 460](Propstack/Widgets/Map.php#L460-L460)
 
 ### `cfprop_archive_query_params`
 

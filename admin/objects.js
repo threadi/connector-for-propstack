@@ -71,6 +71,20 @@ function propstack_connector_object_file_delete( process_id ) {
   });
 }
 
+/**
+ * Initiate the reset of the plugin.
+ */
+function propstack_connector_reset( process_id ) {
+  propstack_connector_start_ajax_process( {
+    'start_action': 'cfprop_reset_plugin',
+    'start_nonce': propstackConnectorImportJsVars.reset_nonce,
+    'info_action': 'cfprop_process_info',
+    'info_nonce': propstackConnectorImportJsVars.process_info_nonce,
+    'process_title': propstackConnectorImportJsVars.reset_title,
+    'process_id': process_id
+  });
+}
+
 let import_running = false;
 // marker for progress timeout.
 let propstack_connector_progress_timeout = false;

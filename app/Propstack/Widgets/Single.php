@@ -86,14 +86,7 @@ class Single extends Widget_Base {
 		// set some attributes to configure the rendering.
 		$attributes['classes']   = trim( 'cfprop-object default-max-width ' . ( isset( $attributes['classes'] ) && is_string( $attributes['classes'] ) ? $attributes['classes'] : '' ) );
 		$attributes['template']  = ! empty( $attributes['template'] ) && is_string( $attributes['template'] ) ? sanitize_key( $attributes['template'] ) : 'default';
-		$attributes['templates'] = ! empty( $attributes['templates'] ) ? $this->get_list_attribute( $attributes['templates'] ) : array(
-			'thumbnail',
-			'marketing_type',
-			'key_facts',
-			'property_details',
-			'2column_content',
-			'gallery',
-		);
+		$attributes['templates'] = ! empty( $attributes['templates'] ) ? $this->get_list_attribute( $attributes['templates'] ) : $this->get_default_templates( $attributes );
 		$attributes['lang']      = Languages::get_instance()->get_current_lang();
 
 		/**
@@ -138,5 +131,40 @@ class Single extends Widget_Base {
 			return '';
 		}
 		return $content;
+	}
+
+	/**
+	 * Return the default list of template parts for the single view of an object, in their order.
+	 *
+	 * They are used if the attribute "templates" of the widget is empty.
+	 *
+	 * @param array<string,mixed> $attributes The attributes of the single widget.
+	 *
+	 * @return array<int,string>
+	 */
+	public function get_default_templates( array $attributes = array() ): array {
+		$templates = array(
+			'thumbnail',
+			'marketing_type',
+			'key_facts',
+			'property_details',
+			'2column_content',
+			'gallery',
+		);
+
+		/**
+		 * Filter the default list of template parts for the single view of an object.
+		 *
+		 * Each name is used for the action "cfprop_template_<name>". The list is only used if the widget,
+		 * block or shortcode does not set its own list via the attribute "templates".
+		 *
+		 * @since 3.3.0 Available since 3.3.0.
+		 * @param array<int,string>   $templates  List of template parts in their order.
+		 * @param array<string,mixed> $attributes The attributes of the single widget.
+		 */
+		$filtered = apply_filters( 'cfprop_single_default_templates', $templates, $attributes );
+
+		// use the list only if it is not empty.
+		return empty( $filtered ) ? $templates : array_values( $filtered );
 	}
 }

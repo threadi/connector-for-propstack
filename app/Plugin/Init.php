@@ -54,6 +54,9 @@ class Init {
 	 * @return void
 	 */
 	public function init(): void {
+		// initialize the API key via constant (before the settings, as they use it).
+		Api_Key::get_instance()->init();
+
 		// initialize the settings.
 		Settings::get_instance()->init();
 

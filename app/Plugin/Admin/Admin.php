@@ -33,6 +33,20 @@ class Admin {
 	private static ?Admin $instance = null;
 
 	/**
+	 * Marker whether an error of the crypt library is logged right now.
+	 *
+	 * @var bool
+	 */
+	private bool $logging_crypt_error = false;
+
+	/**
+	 * List of errors of the crypt library, which have been handled in this request.
+	 *
+	 * @var array<string,bool>
+	 */
+	private array $handled_crypt_errors = array();
+
+	/**
 	 * Constructor for this object.
 	 */
 	private function __construct() {}
@@ -480,6 +494,45 @@ class Admin {
 	 * @return void
 	 */
 	public function save_crypt_error( string $code, string $message, array $data ): void {
+		// bail if an error is logged right now: logging could read an encrypted setting again (e.g. the API key
+		// via the check of the setup), which would cause the same error again and an endless loop.
+		if ( $this->logging_crypt_error ) {
+			return;
+		}
+
+		// bail if this error has already been handled in this request, as each read of an encrypted setting causes it again.
+		$error_key = md5( $code . '|' . $message . '|' . Helper::get_json( $data ) );
+		if ( isset( $this->handled_crypt_errors[ $error_key ] ) ) {
+			return;
+		}
+		$this->handled_crypt_errors[ $error_key ] = true;
+
+		// bail if this error has already been logged within the last day.
+		if ( ! $this->is_new_log_entry( 'crypt_error', $code . '|' . $message ) ) {
+			return;
+		}
+
+		// mark that we are logging an error.
+		$this->logging_crypt_error = true;
+
+		try {
+			$this->log_crypt_error( $code, $message, $data );
+		} finally {
+			// logging is done.
+			$this->logging_crypt_error = false;
+		}
+	}
+
+	/**
+	 * Log an error of the crypt library.
+	 *
+	 * @param string              $code    The error code.
+	 * @param string              $message The message.
+	 * @param array<string,mixed> $data    The data.
+	 *
+	 * @return void
+	 */
+	private function log_crypt_error( string $code, string $message, array $data ): void {
 		// collect the data for the log entry.
 		$log_entry = array(
 			__( 'Error Code', 'connector-for-propstack' ) => '<code>' . $code . '</code>',

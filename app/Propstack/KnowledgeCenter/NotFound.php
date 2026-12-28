@@ -66,7 +66,7 @@ class NotFound extends KnowledgeCenter_Base {
 				/* translators: %1$s will be replaced by a URL. */
 				sprintf( __( '<strong>Refresh the permalinks:</strong> open <a href="%1$s">Settings > Permalinks</a> and click on <em>Save Changes</em> without changing anything. This is often necessary after the first import, after changing the slugs or after moving the website.', 'connector-for-propstack' ), esc_url( admin_url( 'options-permalink.php' ) ) ),
 				/* translators: %1$s will be replaced by a link to the settings. */
-				sprintf( __( '<strong>Check the views:</strong> the detail view or the list could be disabled under %1$s.', 'connector-for-propstack' ), $this->get_settings_link( __( 'Advanced settings > For objects', 'connector-for-propstack' ), 'propstack_connector_advanced', 'propstack_connector_advanced_objects' ) ),
+				sprintf( __( '<strong>Check the views:</strong> the detail view or the list could be disabled under %1$s.', 'connector-for-propstack' ), $this->get_settings_link( __( 'System > Objects & images', 'connector-for-propstack' ), 'propstack_connector_advanced', 'propstack_connector_advanced_objects' ) ),
 				/* translators: %1$s will be replaced by a link to another help entry. */
 				sprintf( __( '<strong>Check whether the object still exists:</strong> objects which are no longer marketed in Propstack are removed with the next import, see %1$s.', 'connector-for-propstack' ), $this->get_entry_link( 'sold_objects', __( 'What happens to sold or archived objects?', 'connector-for-propstack' ) ) ),
 			)

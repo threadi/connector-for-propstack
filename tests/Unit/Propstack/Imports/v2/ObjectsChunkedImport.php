@@ -594,7 +594,10 @@ class ObjectsChunkedImport extends ConnectorForPropstackTestCase {
 	 * @return void
 	 */
 	public function test_dialog_names_the_imported_and_prevented_objects(): void {
+		// the reasons are in the log only in debug mode (its default depends on the environment).
+		update_option( 'propstack_connector_debug', 1 );
 		$texts = $this->get_dialog_texts_of_complete_import();
+		update_option( 'propstack_connector_debug', 0 );
 
 		$this->assertStringContainsString( '2 objects have been imported.', $texts );
 		$this->assertStringContainsString( '1 object has not been imported because of', $texts );

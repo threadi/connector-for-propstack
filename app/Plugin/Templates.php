@@ -478,11 +478,15 @@ class Templates {
 	 * In all other cases it is disabled by default. The filter "cfprop_extend_post_kses_globally" overrides the default.
 	 *
 	 * @param array<string,mixed> $allowed_tags List of allowed tags and attributes.
-	 * @param string              $context The context where this is called.
+	 * @param mixed               $context The context where this is called (a string, but third party plugins could use other values).
 	 *
 	 * @return array<string,mixed>
 	 */
-	public function add_kses_html( array $allowed_tags, string $context ): array {
+	public function add_kses_html( array $allowed_tags, mixed $context ): array {
+		if ( ! is_string( $context ) ) {
+			$context = '';
+		}
+
 		// bail if context is not "post" (checked first, as this filter is called very often).
 		if ( 'post' !== $context ) {
 			return $allowed_tags;

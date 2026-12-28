@@ -370,7 +370,7 @@ class Files {
 		$setting->set_section( $section );
 		$field = new Number( $settings_obj );
 		$field->set_title( __( 'Limit for import of images', 'connector-for-propstack' ) );
-		$field->set_description( __( 'This limits the amount of images during one import run. If the limit is reached, a new import run is startet automatically. There is not hard limit to import images. The higher this number is, the greater the likelihood of a timeout when importing images.', 'connector-for-propstack' ) );
+		$field->set_description( __( 'This limits the amount of images during one import run. If the limit is reached, a new import run is started automatically. There is no hard limit to import images. The higher this number is, the greater the likelihood of a timeout when importing images.', 'connector-for-propstack' ) );
 		$setting->set_field( $field );
 	}
 
@@ -1056,7 +1056,7 @@ class Files {
 		// remove the marker only from the files of this object.
 		add_filter( 'cfprop_files_query', array( $this, 'set_post_id_filter' ) );
 		foreach ( $this->get_files()->get_posts() as $file ) {
-			if ( ! $file instanceof WP_Post ) {
+			if ( ! $file instanceof WP_Post || $file->ID <= 0 ) {
 				continue;
 			}
 			delete_post_meta( $file->ID, 'propstack_file_updated' );

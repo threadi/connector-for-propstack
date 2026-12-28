@@ -110,7 +110,7 @@ Every new release of this plugin is only published if it meets the following con
 1. Upload "connector-for-propstack" to the "/wp-content/plugins/" directory.
 2. Activate the plugin through the "Plugins" menu in WordPress.
 3. In Propstack, create an API key with read permissions for objects and object status. If you use the API v2, also grant read permissions for "Properties_options", "Properties_statuses" and "Brokers".
-4. Enter the API key in WordPress under "Settings > Connector for Propstack > API" and run the setup.
+4. Enter the API key in WordPress under "Settings > Connector for Propstack > Connection > API" and run the setup.
 5. Place your objects on your site using one of the blocks or shortcodes.
 
 == Frequently Asked Questions ==
@@ -119,15 +119,19 @@ Every new release of this plugin is only published if it meets the following con
 
 The free version imports your objects of the types "Apartment", "House" and "Garage" and displays them on your website with filter, list view and detail view. The list view shows up to 10 objects. It is free to use, permanently.
 
-The Pro version displays your objects without any limit and adds all remaining object types such as "Plot", "Office" and "Store", projects with their units, considerably more data fields, 19 widgets with ready-made templates for page builders, additional blocks, contact forms that submit inquiries directly into Propstack, and personal support. The annual licence also includes up to 3 hours of setup service. You can find the current pricing on [our website](https://laolaweb.com/en/plugins/propstack-wordpress-plugin/).
+The Pro version displays your objects without any limit and adds all remaining object types such as "Plot", "Office" and "Store", projects with their units, considerably more data fields, 29 widgets (18 for objects, 11 for projects) with ready-made templates for page builders, additional blocks, contact forms that submit inquiries directly into Propstack, and personal support. The annual licence also includes up to 3 hours of setup service. You can find the current pricing on [our website](https://laolaweb.com/en/plugins/propstack-wordpress-plugin/).
 
 = How do I create an API key in Propstack? =
 
-Log in to your Propstack account and open the API key administration under Admin > API keys. Click "Add API key" and either choose the "WP ImmoMakler" template or set the permissions for "Objects" and "Object status" to "Read". Copy the key and paste it into WordPress under "Settings > Connector for Propstack > API".
+Log in to your Propstack account and open the API key administration under Admin > API keys. Click "Add API key" and either choose the "WP ImmoMakler" template or set the permissions for "Objects" and "Object status" to "Read". Copy the key and paste it into WordPress under "Settings > Connector for Propstack > Connection > API".
 
 If you use the API v2, the key additionally needs read permissions for "Properties_options", "Properties_statuses" and "Brokers". Without them the import with the API v2 will fail or miss data. You can find the list of required permissions for both API versions in the help of the plugin settings ("Help" > "Insufficient Permissions for Propstack API").
 
 A read-only key is sufficient. The plugin never needs write access to your CRM.
+
+= Can I define the API key in the wp-config.php? =
+
+Yes. Add `define( 'CFPROP_API_KEY', 'your-api-key' );` to your wp-config.php. The plugin then uses this key instead of the setting, does not store it in the database and shows the setting readonly. This also applies to Connector for Propstack Pro. To use the setting again, remove the constant.
 
 = Will my objects be found by Google? =
 
