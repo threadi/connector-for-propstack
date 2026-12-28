@@ -42,6 +42,11 @@
 - Rearranged the settings in fewer tabs: the API key is found in "Connection", the restrictions in "Import", the maps
   in "Display" and the queue and permissions in "System" (previously "Advanced settings"); no setting is lost, links to
   the previous places are forwarded and older versions of Connector for Propstack Pro are supported
+- The fields in the settings are grouped by their category and could be searched and limited to fields with an example
+- The settings for the visibility of fields and for the content of objects are saved in one option per object type,
+  which only contains the changes to the defaults, instead of one option for each field (several thousand entries with
+  Connector for Propstack Pro); existing settings are taken over, exported settings of older versions can be imported
+- The examples of the fields are read from the imported objects and no longer saved in own options
 
 ### Fixed
 

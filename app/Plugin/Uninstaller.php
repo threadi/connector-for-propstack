@@ -771,10 +771,13 @@ class Uninstaller {
 		// get the options with the plugin-specific prefixes: md5 hashes, settings of custom fields, cache and dismissed hints.
 		$like_options = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			$wpdb->prepare(
-				'SELECT option_name FROM ' . $wpdb->options . ' WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s',
+				'SELECT option_name FROM ' . $wpdb->options . ' WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s',
 				$wpdb->esc_like( 'cfprop_md5_' ) . '%',
 				$wpdb->esc_like( \ConnectorForPropstack\Propstack\Custom_Fields::SETTING_PREFIX ) . '%',
 				$wpdb->esc_like( 'cfprop_example_' ) . '%',
+				$wpdb->esc_like( \ConnectorForPropstack\Propstack\Field_Visibility::DISABLED ) . '%',
+				$wpdb->esc_like( \ConnectorForPropstack\Propstack\Field_Visibility::CONTENT ) . '%',
+				$wpdb->esc_like( 'propstack_connector_fields_' ) . '%',
 				$wpdb->esc_like( 'cfprop_files_to_import_block_' ) . '%',
 				$wpdb->esc_like( 'cfprop_cache_' ) . '%',
 				$wpdb->esc_like( 'connector-for-propstack-dismissed-' ) . '%'

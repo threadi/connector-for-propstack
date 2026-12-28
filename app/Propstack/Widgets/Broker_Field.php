@@ -12,6 +12,7 @@ defined( 'ABSPATH' ) || exit;
 
 use ConnectorForPropstack\Plugin\Templates;
 use ConnectorForPropstack\Propstack\Field_Base;
+use ConnectorForPropstack\Propstack\Field_Visibility;
 use ConnectorForPropstack\Propstack\Taxonomies;
 use ConnectorForPropstack\Propstack\Taxonomies\Broker;
 use ConnectorForPropstack\Propstack\Widget_Base;
@@ -94,7 +95,7 @@ class Broker_Field extends Widget_Base {
 		}
 
 		// bail if the field should not be shown.
-		if ( 1 === absint( get_option( 'propstack_connector_fields_' . Broker::get_instance()->get_name() . '_' . $field->get_name() . '_disabled' ) ) ) {
+		if ( Field_Visibility::get_instance()->is_disabled( $field, Broker::get_instance() ) ) {
 			return '';
 		}
 

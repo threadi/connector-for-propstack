@@ -32,7 +32,25 @@ test.describe( 'Settings', () => {
 		await openPage( page, settingsUrl( 'propstack_connector_fields' ) );
 
 		// the city of the test objects is used as example.
-		await expect( page.locator( 'table' ).getByText( 'Musterhausen' ).first() ).toBeVisible();
+		await page.getByLabel( 'Search for fields' ).fill( 'city' );
+        const row = page.locator( '.cfprop-fields tr[data-field$=" city"]' );
+        await expect( row ).toBeVisible();
+        await expect( row ).toContainText( 'Musterhausen' );
+	} );
+
+	test( 'the fields could be searched and limited to fields with an example', async ( { page } ) => {
+		await openPage( page, settingsUrl( 'propstack_connector_fields' ) );
+
+		const rows = page.locator( '.cfprop-fields tbody tr:visible' );
+		const search = page.getByLabel( 'Search for fields' );
+		await search.fill( 'zip_code' );
+		await expect( rows ).toHaveCount( 1 );
+		await search.fill( 'this field does not exist' );
+		await expect( rows ).toHaveCount( 0 );
+		await search.fill( '' );
+		await page.getByRole( 'button', { name: 'Only fields with example' } ).click();
+		await expect( page.locator( '.cfprop-fields tbody tr[data-example="0"]:visible' ) ).toHaveCount( 0 );
+		await expect( rows.first() ).toBeVisible();
 	} );
 
 	test( 'the log shows the import of the test data', async ( { page } ) => {

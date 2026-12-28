@@ -63,6 +63,88 @@ jQuery(document).ready(function($) {
 });
 
 /**
+ * Add search and filter to a list of fields in the settings.
+ *
+ * @param list The element which gets the toolbar.
+ */
+function cfprop_add_fields_toolbar( list ) {
+  const $ = jQuery;
+  const texts = propstackConnectorJsVars;
+
+  // get the groups and fields on each usage, as the DataView could render them again.
+  const get_groups = () => Array.from( list.querySelectorAll( 'details' ) );
+  const get_fields = () => Array.from( list.querySelectorAll( 'tr[data-field], .components-checkbox-control' ) );
+  let search_active = false;
+
+  // create the toolbar, the marker prevents that the form is handled as changed by a search.
+  const search = $( '<input type="search">' ).attr( { placeholder: texts.fields_search, 'aria-label': texts.fields_search } ).data( 'dirtyInitialValue', '' );
+  const only_examples = $( '<button type="button" class="button" aria-pressed="false"></button>' ).text( texts.fields_only_examples );
+  const amount = $( '<span role="status"></span>' );
+  const toolbar = $( '<div class="cfprop-fields-toolbar"></div>' ).append( search, only_examples );
+  if ( get_groups().length > 0 ) {
+    toolbar.append( $( '<button type="button" class="button"></button>' ).text( texts.fields_toggle ).on( 'click', function () {
+      const open = get_groups().some( ( group ) => ! group.open && ! group.hidden );
+      get_groups().forEach( ( group ) => { group.open = open; } );
+    } ) );
+  }
+  $( list ).prepend( toolbar.append( amount ) );
+
+  // show only the matching fields.
+  const filter = function () {
+    const words = search.val().toLowerCase().split( /\s+/ ).filter( Boolean );
+    const with_example = 'true' === only_examples.attr( 'aria-pressed' );
+    const active = words.length > 0 || with_example;
+    let count = 0;
+
+    get_fields().forEach( ( field ) => {
+      const text = ( field.dataset.field || field.textContent ).toLowerCase();
+      const has_example = '1' === field.dataset.example || null !== field.querySelector( '.cfprop-fields-example' );
+      field.hidden = ! words.every( ( word ) => text.includes( word ) ) || ( with_example && ! has_example );
+      count += field.hidden ? 0 : 1;
+    } );
+
+    // show only groups with matching fields and remember which of them are open before the search.
+    get_groups().forEach( ( group ) => {
+      if ( active && ! search_active ) {
+        group.cfprop_open = group.open;
+      }
+      group.hidden = null === group.querySelector( 'tr[data-field]:not([hidden])' );
+      if ( active || search_active ) {
+        group.open = active || true === group.cfprop_open;
+      }
+    } );
+    search_active = active;
+    amount.text( active ? texts.fields_found + ' ' + count : '' );
+  };
+
+  search.on( 'input', function () {
+    search.data( 'dirtyInitialValue', search.val() );
+    filter();
+  } ).on( 'keydown', function ( e ) {
+    // do not submit the settings.
+    if ( 'Enter' === e.key ) {
+      e.preventDefault();
+    }
+  } );
+  only_examples.on( 'click', function () {
+    only_examples.attr( 'aria-pressed', 'true' === only_examples.attr( 'aria-pressed' ) ? 'false' : 'true' ).toggleClass( 'active' );
+    filter();
+  } );
+}
+
+/**
+ * Add the toolbar to each list of fields, which does not have one.
+ */
+function cfprop_add_fields_toolbars() {
+  document.querySelectorAll( '.cfprop-fields, .esfw-field[class*="esfw-field--cfprop_disabled_fields_"], .esfw-field[class*="esfw-field--cfprop_content_fields_"]' ).forEach( ( list ) => {
+    if ( ! list.querySelector( '.cfprop-fields-toolbar' ) && list.querySelector( 'tr[data-field], .components-checkbox-control' ) ) {
+      cfprop_add_fields_toolbar( list );
+    }
+  } );
+}
+jQuery( cfprop_add_fields_toolbars );
+
+/**
  * Bind events in DataView.
  */
 ( function ( hooks ) {
@@ -72,6 +154,10 @@ jQuery(document).ready(function($) {
     'esfw.settingsPage.mounted',
     'connector-pro-propstack/copy',
     function () {
+      // add the search to the lists of fields, also after the change of a tab, which renders them later.
+      cfprop_add_fields_toolbars();
+      new MutationObserver( cfprop_add_fields_toolbars ).observe( document.getElementById( 'wpbody-content' ) || document.body, { childList: true, subtree: true } );
+
       jQuery( document ).on(
         "click",
         "body.settings_page_connector-for-propstack code",

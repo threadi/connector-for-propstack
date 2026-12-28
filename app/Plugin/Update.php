@@ -10,6 +10,7 @@ namespace ConnectorForPropstack\Plugin;
 // prevent direct access.
 defined( 'ABSPATH' ) || exit;
 
+use ConnectorForPropstack\Propstack\Field_Visibility;
 use ConnectorForPropstack\Propstack\Taxonomies;
 
 /**
@@ -95,6 +96,9 @@ class Update {
 			}
 			if ( version_compare( $db_plugin_version, '3.0.0', '<' ) ) {
 				$this->version300();
+			}
+			if ( version_compare( $db_plugin_version, '3.3.0', '<' ) ) {
+				$this->version330();
 			}
 
 			// log that this update has been run.
@@ -228,5 +232,15 @@ class Update {
 
 		// use the API key from the constant again, if it is defined.
 		Api_Key::get_instance()->add_filters();
+	}
+
+	/**
+	 * Run on update to 3.3.0.
+	 *
+	 * @return void
+	 */
+	private function version330(): void {
+		// move the settings for single fields to one option per object type.
+		Field_Visibility::get_instance()->migrate();
 	}
 }

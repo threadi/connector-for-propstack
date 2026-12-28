@@ -259,7 +259,7 @@ class Field_Base {
 	 * @return bool
 	 */
 	public function is_disabled( Object_Type_Base $object_type ): bool {
-		return 1 === absint( get_option( 'propstack_connector_fields_' . $object_type->get_slug() . '_' . $this->get_name() . '_disabled' ) );
+		return Field_Visibility::get_instance()->is_disabled( $this, $object_type );
 	}
 
 	/**
