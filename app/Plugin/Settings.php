@@ -30,6 +30,88 @@ use ConnectorForPropstack\Propstack\PostTypes\ImmoObject;
  */
 class Settings {
 	/**
+	 * The order of the sub-tabs in the main tabs, which collect tabs from different parts of the plugins.
+	 *
+	 * Each tab is registered by its own class, see arrange_tabs() for how they get to their place. The first available
+	 * sub-tab is the default of its main tab.
+	 *
+	 * @var array<string,array<int,string>>
+	 */
+	private const TAB_STRUCTURE = array(
+		'propstack_connector_connection' => array(
+			'propstack_connector_basic',
+			'license',
+		),
+		'propstack_connector_import'     => array(
+			'propstack_connector_objects_import',
+			'propstack_connector_import_restrictions',
+			'propstack_connector_prevented_imports',
+			'propstack_connector_files_import',
+			'propstack_connector_documents_import',
+			'propstack_connector_tags',
+			'propstack_connector_webhooks',
+		),
+		'propstack_connector_objects'    => array(
+			'propstack_connector_objects_list',
+			'propstack_connector_objects_single',
+			'propstack_connector_filters',
+			'propstack_connector_sortings',
+			'propstack_connector_maps',
+			'propstack_connector_example_image',
+			'propstack_connector_schema',
+			'cfprop_avada',
+			'cfprop_breakdance',
+			'cfprop_bricks',
+			'cfprop_brizy',
+			'cfprop_divi4',
+			'cfprop_divi5',
+			'cfprop_elementor',
+			'cfprop_gpp',
+			'cfprop_wpbakery',
+		),
+		'propstack_connector_advanced'   => array(
+			'propstack_connector_advanced_plugin_settings',
+			'propstack_connector_advanced_objects',
+			'propstack_connector_permissions',
+			'propstack_connector_abilities',
+			'propstack_connector_queue',
+			'propstack_connector_diagnostics',
+		),
+	);
+
+	/**
+	 * The tabs whose sections are shown in another tab (name of the tab => name of the other tab).
+	 *
+	 * @var array<string,string>
+	 */
+	private const MERGED_TABS = array(
+		'propstack_connector_advanced_images'   => 'propstack_connector_advanced_objects',
+		'propstack_connector_advanced_projects' => 'propstack_connector_advanced_objects',
+		'propstack_connector_advanced_settings' => 'propstack_connector_advanced_plugin_settings',
+	);
+
+	/**
+	 * The arranged main tabs.
+	 *
+	 * @var array<int,Tab>
+	 */
+	private array $arranged_tabs = array();
+
+	/**
+	 * The arranged sub-tabs (name of the main tab => list of its sub-tabs).
+	 *
+	 * @var array<string,array<int,Tab>>
+	 */
+	private array $arranged_sub_tabs = array();
+
+	/**
+	 * All tabs, which have been considered by the arrangement.
+	 *
+	 * @var array<int,Tab>
+	 */
+	private array $known_tabs = array();
+
+	/**
 	 * The settings object.
 	 *
 	 * @var ?\easySettingsForWordPress\Settings
@@ -76,6 +158,7 @@ class Settings {
 		add_action( 'init', array( $this, 'add_main_settings' ) );
 		add_action( 'init', array( $this, 'add_additional_settings' ), 20 );
 		add_action( 'init', array( $this, 'add_trademark_hint' ), 20 );
+		add_action( 'init', array( $this, 'arrange_tabs' ), 200 ); // after all tabs have been added.
 
 		// use admin actions.
 		add_action( 'admin_action_cfprop_reset', array( $this, 'reset_plugin_by_request' ) );
@@ -94,7 +177,7 @@ class Settings {
 	/**
 	 * Forward requests of tabs, which have been moved to another place in the settings, to their new place.
 	 *
-	 * E.g. the filters and the sortings are sub-tabs of the objects since 3.2.0, older links still work.
+	 * E.g. the filters and the sortings are sub-tabs since 3.2.0 and the maps since 3.3.0, older links still work.
 	 *
 	 * @return void
 	 */
@@ -104,16 +187,16 @@ class Settings {
 			return;
 		}
 
-		// bail if a sub-tab is requested.
-		if ( ! is_null( filter_input( INPUT_GET, 'subtab', FILTER_SANITIZE_FULL_SPECIAL_CHARS ) ) ) {
-			return;
+		// get the moved tabs (old name => array with new tab and sub-tab).
+		$moved_tabs = array();
+		foreach ( self::TAB_STRUCTURE as $main_tab_name => $sub_tab_names ) {
+			foreach ( $sub_tab_names as $sub_tab_name ) {
+				$moved_tabs[ $sub_tab_name ] = array( $main_tab_name, $sub_tab_name );
+			}
 		}
-
-		// the moved tabs (old name => array with new tab and sub-tab).
-		$moved_tabs = array(
-			'propstack_connector_filters'  => array( 'propstack_connector_objects', 'propstack_connector_filters' ),
-			'propstack_connector_sortings' => array( 'propstack_connector_objects', 'propstack_connector_sortings' ),
-		);
+		foreach ( array_keys( self::MERGED_TABS ) as $merged_tab_name ) {
+			$moved_tabs[ $merged_tab_name ] = $this->get_tab_place( $merged_tab_name );
+		}
 
 		/**
 		 * Filter the list of tabs in the settings, which have been moved to another place.
@@ -124,17 +207,244 @@ class Settings {
 		 */
 		$moved_tabs = apply_filters( 'cfprop_settings_moved_tabs', $moved_tabs );
 
-		// get the requested tab.
-		$tab = filter_input( INPUT_GET, 'tab', FILTER_SANITIZE_FULL_SPECIAL_CHARS );
+		// get the requested tab and sub-tab.
+		$tab     = filter_input( INPUT_GET, 'tab', FILTER_SANITIZE_FULL_SPECIAL_CHARS );
+		$sub_tab = filter_input( INPUT_GET, 'subtab', FILTER_SANITIZE_FULL_SPECIAL_CHARS );
+
+		// get the new place.
+		$place = $this->get_new_place_of_request( $moved_tabs, is_string( $tab ) ? $tab : '', is_string( $sub_tab ) ? $sub_tab : '' );
 
 		// bail if the tab has not been moved.
-		if ( ! is_string( $tab ) || ! isset( $moved_tabs[ $tab ] ) ) {
+		if ( empty( $place ) ) {
 			return;
 		}
 
-		// forward the user to the new place.
-		wp_safe_redirect( $this->get_url( $moved_tabs[ $tab ][0], $moved_tabs[ $tab ][1] ?? '' ) );
+		// forward the user to the new place and keep all other parameters.
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'tab'    => $place[0],
+					'subtab' => '' !== $place[1] ? $place[1] : false,
+				)
+			)
+		);
 		exit;
+	}
+
+	/**
+	 * Return the new place for a requested tab.
+	 *
+	 * @param array<string,array<int,string>> $moved_tabs The moved tabs (old name => array with new tab and sub-tab).
+	 * @param string                          $tab        The requested tab.
+	 * @param string                          $sub_tab    The requested sub-tab.
+	 *
+	 * @return array<int,string> The new tab and sub-tab or an empty array if the request does not need to be forwarded.
+	 */
+	public function get_new_place_of_request( array $moved_tabs, string $tab, string $sub_tab ): array {
+		// the most specific name decides.
+		$name = '' !== $sub_tab ? $sub_tab : $tab;
+
+		// bail if the tab has not been moved.
+		if ( ! isset( $moved_tabs[ $name ][0] ) ) {
+			return array();
+		}
+
+		// get the new place.
+		$place = array( $moved_tabs[ $name ][0], $moved_tabs[ $name ][1] ?? '' );
+
+		// bail if it is already requested.
+		if ( array( $tab, $sub_tab ) === $place ) {
+			return array();
+		}
+
+		// return the new place.
+		return $place;
+	}
+
+	/**
+	 * Return the place of a tab in the settings.
+	 *
+	 * @param string $tab     The name of the tab.
+	 * @param string $sub_tab The name of the sub-tab (optional).
+	 *
+	 * @return array<int,string> The names of the main tab and of the sub-tab (could be empty).
+	 */
+	private function get_tab_place( string $tab, string $sub_tab = '' ): array {
+		// the most specific name decides.
+		$name = '' !== $sub_tab ? $sub_tab : $tab;
+
+		// use the tab in which the sections of this tab are shown.
+		$name = self::MERGED_TABS[ $name ] ?? $name;
+
+		// search for its main tab.
+		foreach ( self::TAB_STRUCTURE as $main_tab_name => $sub_tab_names ) {
+			if ( in_array( $name, $sub_tab_names, true ) ) {
+				return array( $main_tab_name, $name );
+			}
+		}
+
+		// return the given names, if the tab has no other place.
+		return array( $tab, $sub_tab );
+	}
+
+	/**
+	 * Arrange the tabs in the settings.
+	 *
+	 * The tabs are added by their own classes in this plugin and in Connector for Propstack Pro. They are moved to their
+	 * place here after all of them exist, so this also works with older versions of Connector for Propstack Pro.
+	 *
+	 * @return void
+	 */
+	public function arrange_tabs(): void {
+		// get the settings page.
+		$settings_page = $this->get_settings_page();
+
+		// bail if the page could not be found or if the tabs are already arranged.
+		if ( ! $settings_page instanceof Page || ! empty( $this->arranged_tabs ) ) {
+			return;
+		}
+
+		// add the tab for the connection, all other main tabs already exist.
+		$connection_tab = $settings_page->add_tab( 'propstack_connector_connection', 5 );
+		$connection_tab->set_title( __( 'Connection', 'connector-for-propstack' ) );
+		$settings_page->set_default_tab( $connection_tab );
+
+		// collect all tabs by their names.
+		$main_tabs = $settings_page->get_tabs();
+		$sub_tabs  = array();
+		$tabs      = array();
+		foreach ( $main_tabs as $main_tab ) {
+			$tabs[ $main_tab->get_name() ]     = $main_tab;
+			$sub_tabs[ $main_tab->get_name() ] = $main_tab->get_tabs();
+			foreach ( $sub_tabs[ $main_tab->get_name() ] as $sub_tab ) {
+				$tabs[ $sub_tab->get_name() ] = $sub_tab;
+			}
+		}
+
+		// show the sections of merged tabs in their new tab.
+		$removed_tabs = array();
+		foreach ( self::MERGED_TABS as $name => $target_name ) {
+			// bail if one of the tabs does not exist.
+			if ( ! isset( $tabs[ $name ], $tabs[ $target_name ] ) ) {
+				continue;
+			}
+
+			// move the sections behind the existing ones.
+			foreach ( $tabs[ $name ]->get_sections() as $section ) {
+				$tabs[ $target_name ]->add_section( $section, 100 );
+			}
+			$removed_tabs[] = $name;
+		}
+
+		// collect the sub-tabs for each main tab.
+		$arranged_sub_tabs = array();
+		foreach ( self::TAB_STRUCTURE as $main_tab_name => $sub_tab_names ) {
+			// bail if the main tab does not exist.
+			if ( ! isset( $sub_tabs[ $main_tab_name ] ) ) {
+				continue;
+			}
+
+			// add the existing tabs in the given order.
+			$arranged_sub_tabs[ $main_tab_name ] = array();
+			foreach ( $sub_tab_names as $index => $sub_tab_name ) {
+				if ( isset( $tabs[ $sub_tab_name ] ) ) {
+					$arranged_sub_tabs[ $main_tab_name ][ ( $index + 1 ) * 10 ] = $tabs[ $sub_tab_name ];
+					$removed_tabs[] = $sub_tab_name;
+				}
+			}
+		}
+
+		// remove the moved tabs from their old places.
+		foreach ( $main_tabs as $index => $main_tab ) {
+			if ( in_array( $main_tab->get_name(), $removed_tabs, true ) ) {
+				unset( $main_tabs[ $index ] );
+			}
+		}
+
+		// add all other sub-tabs (e.g. from third party plugins) behind the arranged ones.
+		foreach ( $sub_tabs as $main_tab_name => $list ) {
+			foreach ( $list as $index => $sub_tab ) {
+				if ( ! in_array( $sub_tab->get_name(), $removed_tabs, true ) ) {
+					$arranged_sub_tabs[ $main_tab_name ][ isset( self::TAB_STRUCTURE[ $main_tab_name ] ) ? $index + 1000 : $index ] = $sub_tab;
+				}
+			}
+		}
+
+		// use the first sub-tab as default.
+		foreach ( array_keys( self::TAB_STRUCTURE ) as $main_tab_name ) {
+			if ( ! empty( $arranged_sub_tabs[ $main_tab_name ] ) ) {
+				$tabs[ $main_tab_name ]->set_default_tab( reset( $arranged_sub_tabs[ $main_tab_name ] ) );
+			}
+		}
+
+		// save the arrangement and use it from now on.
+		$this->known_tabs        = array_values( $tabs );
+		$this->arranged_tabs     = $main_tabs;
+		$this->arranged_sub_tabs = $arranged_sub_tabs;
+		add_filter( $this->get_settings_obj()->get_slug() . '_settings_tabs', array( $this, 'use_arranged_tabs' ), 1, 2 );
+		add_filter( $this->get_settings_obj()->get_slug() . '_settings_subtabs', array( $this, 'use_arranged_sub_tabs' ), 1, 2 );
+	}
+
+	/**
+	 * Use the arranged main tabs for the settings page.
+	 *
+	 * @param array<int,Tab> $tabs List of tabs.
+	 * @param mixed          $page The page.
+	 *
+	 * @return array<int,Tab>
+	 */
+	public function use_arranged_tabs( array $tabs, mixed $page ): array {
+		// bail if this is not our settings page.
+		if ( $page !== $this->get_settings_page() ) {
+			return $tabs;
+		}
+
+		// return the arranged tabs.
+		return $this->add_unknown_tabs( $this->arranged_tabs, $tabs );
+	}
+
+	/**
+	 * Use the arranged sub-tabs for the main tabs of the settings page.
+	 *
+	 * @param array<int,Tab> $tabs     List of tabs.
+	 * @param Tab            $main_tab The main tab.
+	 *
+	 * @return array<int,Tab>
+	 */
+	public function use_arranged_sub_tabs( array $tabs, Tab $main_tab ): array {
+		// bail if this is not one of the arranged main tabs.
+		if ( ! in_array( $main_tab, $this->arranged_tabs, true ) ) {
+			return $tabs;
+		}
+
+		// return the arranged tabs.
+		return $this->add_unknown_tabs( $this->arranged_sub_tabs[ $main_tab->get_name() ] ?? array(), $tabs );
+	}
+
+	/**
+	 * Add tabs, which have been added after the arrangement, to the given list.
+	 *
+	 * @param array<int,Tab> $arranged_tabs The arranged tabs.
+	 * @param array<int,Tab> $tabs          The original list of tabs.
+	 *
+	 * @return array<int,Tab>
+	 */
+	private function add_unknown_tabs( array $arranged_tabs, array $tabs ): array {
+		foreach ( $tabs as $index => $tab ) {
+			// bail if this tab is already arranged.
+			if ( in_array( $tab, $this->known_tabs, true ) ) {
+				continue;
+			}
+
+			// use the next free position.
+			while ( isset( $arranged_tabs[ $index ] ) ) {
+				++$index;
+			}
+			$arranged_tabs[ $index ] = $tab;
+		}
+
+		// return the resulting list.
+		return $arranged_tabs;
 	}
 
 	/**
@@ -382,11 +692,11 @@ class Settings {
 
 		// add a tab for additional settings.
 		$advanced_tab = $settings_page->add_tab( 'propstack_connector_advanced', 70 );
-		$advanced_tab->set_title( __( 'Advanced settings', 'connector-for-propstack' ) );
+		$advanced_tab->set_title( __( 'System', 'connector-for-propstack' ) );
 
 		// add a tab for additional settings for objects.
 		$additional_object_settings_tab = $advanced_tab->add_tab( 'propstack_connector_advanced_objects', 10 );
-		$additional_object_settings_tab->set_title( __( 'For objects', 'connector-for-propstack' ) );
+		$additional_object_settings_tab->set_title( __( 'Objects & images', 'connector-for-propstack' ) );
 		$advanced_tab->set_default_tab( $additional_object_settings_tab );
 
 		// add section.
@@ -403,7 +713,7 @@ class Settings {
 
 		// add a tab for additional plugin settings.
 		$additional_plugin_settings_tab = $advanced_tab->add_tab( 'propstack_connector_advanced_plugin_settings', 30 );
-		$additional_plugin_settings_tab->set_title( __( 'Plugin', 'connector-for-propstack' ) );
+		$additional_plugin_settings_tab->set_title( __( 'General', 'connector-for-propstack' ) );
 
 		// add a tab for additional settings.
 		$additional_settings_tab = $advanced_tab->add_tab( 'propstack_connector_advanced_settings', 40 );
@@ -732,6 +1042,10 @@ class Settings {
 		if ( empty( $tab ) ) {
 			return $this->get_settings_obj()->get_settings_link();
 		}
+
+		// use the actual place of the tab, so the names could be used independent of their main tab.
+		list( $tab, $subtab ) = $this->get_tab_place( $tab, $subtab );
+
 		if ( empty( $subtab ) ) {
 			return add_query_arg(
 				array(

@@ -32,7 +32,7 @@ Aufbau des Shortcodes:
 #### show_sorting
 
 * Mit "0" wird die Auswahl der Sortierung über dieser Liste ausgeblendet
-* Die Sortierung wird unter Einstellungen > Connector for Propstack > Sortierung verwaltet
+* Die Sortierung wird unter Einstellungen > Connector for Propstack > Darstellung > Sortierung verwaltet
 * Standard: 1
 
 ### Beispiel:
@@ -229,7 +229,7 @@ Gibt die Galerie eines Objektes aus.
 
 ## Karte
 
-Zeigt den Standort eines Objekts auf einer Karte des Kartendienstes, der unter Einstellungen > Connector for Propstack > Karten gewählt ist (OpenStreetMap oder Google Maps). Die Karte wird erst nach Zustimmung des Besuchers geladen, sofern aktiviert.
+Zeigt den Standort eines Objekts auf einer Karte des Kartendienstes, der unter Einstellungen > Connector for Propstack > Darstellung > Karten gewählt ist (OpenStreetMap oder Google Maps). Die Karte wird erst nach Zustimmung des Besuchers geladen, sofern aktiviert.
 
 Aufbau des Shortcodes:
 

@@ -32,7 +32,7 @@ Shortcode structure:
 #### show_sorting
 
 * Set to "0" to hide the selection for the sorting above this list
-* The sorting is managed under Settings > Connector for Propstack > Sorting
+* The sorting is managed under Settings > Connector for Propstack > Display > Sorting
 * Default: 1
 
 ### Example:
@@ -221,7 +221,7 @@ Displays the gallery of a property.
 
 ## Map
 
-Shows the location of an object on a map of the map service chosen under Settings > Connector for Propstack > Maps (OpenStreetMap or Google Maps). The map is loaded only after the consent of the visitor, if enabled.
+Shows the location of an object on a map of the map service chosen under Settings > Connector for Propstack > Display > Maps (OpenStreetMap or Google Maps). The map is loaded only after the consent of the visitor, if enabled.
 
 Shortcode structure:
 

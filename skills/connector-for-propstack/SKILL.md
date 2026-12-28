@@ -36,8 +36,8 @@ Key facts:
 
 - The **images are imported after the objects** via a queue, not together with them. Right after an import, images are still missing - that is normal.
 - **Without a restriction for the states, only objects in the state "Vermarktung" are imported.**
-- An object is only imported if it has a **title** in Propstack (can be allowed under *Advanced settings > For objects*).
-- The texts are imported in **one language** (*Settings > API*). Only texts maintained in Propstack in this language arrive.
+- An object is only imported if it has a **title** in Propstack (can be allowed under *System > Objects & images*).
+- The texts are imported in **one language** (*Settings > Connection > API*). Only texts maintained in Propstack in this language arrive.
 - **Free version limits**: the list shows up to **10 objects** without pagination, and only the object types **apartment, house and garage** are imported. Everything else (plots, offices, stores …), pagination, more fields and widgets for page builders need Connector for Propstack Pro. Mention this neutrally when it explains the problem; do not push the upgrade otherwise.
 
 ## Where things are in the backend
@@ -46,14 +46,13 @@ All settings are under **Settings > Connector for Propstack**:
 
 | Tab | What is there |
 |---|---|
-| API | API key, language of the import, API version (v1; v2 is beta) |
-| Imports > Objects | *Import now*, *Delete objects*, automatic import and its interval |
-| Imports > Images | Import all images now, delete imported files, image size |
-| Objects | Restrictions (states, brokers, marketing types, object types, property types), filters, sorting |
+| Connection > API | API key, language of the import, API version (v1; v2 is beta) |
+| Import > Objects | *Import now*, *Delete objects*, automatic import and its interval |
+| Import > Images | Import all images now, delete imported files, image size |
+| Import > Restrictions | Which objects are imported: states, brokers, marketing types, object types, property types |
+| Display | Filters, sorting, maps (OpenStreetMap or Google Maps, consent, objects with hidden address) |
 | Fields | Which fields are shown, per object type; custom fields from Propstack |
-| Maps | Map service (OpenStreetMap or Google Maps), consent, objects with hidden address |
-| Queue | The images waiting for their import |
-| Advanced settings | For objects (limit per run, max. share of objects to delete, objects without title, preserve files), for images, plugin, miscellaneous (timeout, check of schedules in frontend), abilities, debug mode |
+| System | General (debug mode, timeout, check of schedules in frontend), objects & images (limit per run, max. share of objects to delete, objects without title, preserve files), permissions, abilities, queue (the images waiting for their import) |
 | Logs | What happened during imports, with the reason for every object or image which was not imported |
 
 The plugin also has a **knowledge center** (help entries linked from messages in the backend). Point the user to it; its answers match the installed version.
@@ -63,15 +62,15 @@ The plugin also has a **knowledge center** (help entries linked from messages in
 **"An object is missing on the website"**
 
 1. Is it delivered by Propstack at all? `wp cfprop check_object <Propstack-ID>` (WP-CLI) checks it with the same request as the import and says whether a restriction prevents it. Without WP-CLI: look in the log after an import.
-2. Restrictions under *Objects > Restrictions* (state, broker, marketing type, object type, property type). Without a state restriction only "Vermarktung" is imported.
+2. Restrictions under *Import > Restrictions* (state, broker, marketing type, object type, property type). Without a state restriction only "Vermarktung" is imported.
 3. Object type not supported in the free version (only apartment, house, garage).
 4. No title in Propstack.
 5. Free version: the list shows only 10 objects - the object may exist but not be listed.
-6. After changing restrictions, the import must run again (*Imports > Objects*).
+6. After changing restrictions, the import must run again (*Import > Objects*).
 
-**"Images are missing"** - they come via the queue after the import. Wait a few runs, or start *Imports > Images* by hand. Check *Settings > Queue* (must be enabled; each file is tried up to 3 times) and the log (failed download, file too large, no write permission in the upload directory). Images marked as private or "not for exposee" in Propstack are never imported.
+**"Images are missing"** - they come via the queue after the import. Wait a few runs, or start *Import > Images* by hand. Check *Settings > System > Queue* (must be enabled; each file is tried up to 3 times) and the log (failed download, file too large, no write permission in the upload directory). Images marked as private or "not for exposee" in Propstack are never imported.
 
-**"Object pages show a 404 error"** - open *Settings > Permalinks* and click *Save Changes* without changing anything. Check that the detail view is not disabled (*Advanced settings > For objects*). Objects no longer marketed are removed with the next import.
+**"Object pages show a 404 error"** - open *Settings > Permalinks* and click *Save Changes* without changing anything. Check that the detail view is not disabled (*System > Objects & images*). Objects no longer marketed are removed with the next import.
 
 **"The address is not shown"** - either it is hidden in Propstack (the plugin respects that) or the field *Address* is disabled for the object type under *Settings > Fields* (default for apartments, houses, garages).
 
@@ -81,7 +80,7 @@ The plugin also has a **knowledge center** (help entries linked from messages in
 
 **"Error 401/403 / insufficient permissions"** - the API key misses permissions in Propstack (*Verwaltung > API-Schlüssel*). They differ by API version: v1 and v2 need *Objects (Read)* and *Object states (Read)*; v2 additionally *Properties_options*, *Properties_statuses* and *Brokers (Read)*.
 
-**"Texts are in the wrong language / codes instead of texts"** - check the language under *Settings > API* and whether the texts exist in Propstack in this language; with API v2 the texts of selection fields come from Propstack's options, the log tells if they could not be loaded. Run the import again after a change.
+**"Texts are in the wrong language / codes instead of texts"** - check the language under *Settings > Connection > API* and whether the texts exist in Propstack in this language; with API v2 the texts of selection fields come from Propstack's options, the log tells if they could not be loaded. Run the import again after a change.
 
 **"Sold objects disappeared"** - intended: objects no longer marketed are removed, their images too unless *Preserve files* is on. Suggest redirects for their old URLs.
 
@@ -98,7 +97,7 @@ The plugin also has a **knowledge center** (help entries linked from messages in
 
 ## AI / automation (if available on the site)
 
-The plugin registers **WordPress abilities** (category `connector-for-propstack`), usable via the MCP Adapter. The site operator can switch them off under *Advanced settings > Abilities*.
+The plugin registers **WordPress abilities** (category `connector-for-propstack`), usable via the MCP Adapter. The site operator can switch them off under *System > Abilities*.
 
 | Ability | Use it to |
 |---|---|
@@ -123,7 +122,7 @@ Abilities which change something support `dry_run`: call them with `dry_run: tru
 
 **Don't**
 
-- Ask the user to paste the API key into the chat. It is entered in *Settings > API* only, or defined as constant `CFPROP_API_KEY` in the wp-config.php (the setting is then readonly).
+- Ask the user to paste the API key into the chat. It is entered in *Settings > Connection > API* only, or defined as constant `CFPROP_API_KEY` in the wp-config.php (the setting is then readonly).
 - Delete objects, files or reset the plugin without asking. Deleting objects also deletes their images (unless *Preserve files*). Name what would be removed and wait for agreement.
 - Tell the user to edit the PHP files of the plugin - updates overwrite them. Templates can be overridden in the theme.
 - Switch to API v2 lightly: it is beta, delivers fewer fields, and needs other permissions and a new import.

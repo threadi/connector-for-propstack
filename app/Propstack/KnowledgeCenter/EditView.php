@@ -91,7 +91,7 @@ class EditView extends KnowledgeCenter_Base {
 						/* translators: %1$s will be replaced by a link to the settings. */
 						sprintf( __( 'Choose which fields are shown for each object type under %1$s.', 'connector-for-propstack' ), $this->get_settings_link( __( 'Settings > Fields', 'connector-for-propstack' ), 'propstack_connector_fields' ) ),
 						/* translators: %1$s will be replaced by a link to the settings. */
-						sprintf( __( 'Choose the filters above the list of objects under %1$s.', 'connector-for-propstack' ), $this->get_settings_link( __( 'Settings > Objects > Filters', 'connector-for-propstack' ), 'propstack_connector_objects', 'propstack_connector_filters' ) ),
+						sprintf( __( 'Choose the filters above the list of objects under %1$s.', 'connector-for-propstack' ), $this->get_settings_link( __( 'Settings > Display > Filters', 'connector-for-propstack' ), 'propstack_connector_objects', 'propstack_connector_filters' ) ),
 						/* translators: %1$s and %2$s will be replaced by folder names. */
 						sprintf( __( 'Developers can copy the templates from the folder %1$s of this plugin to the folder %2$s in the child theme and change them there.', 'connector-for-propstack' ), '<code>templates</code>', '<code>connector-for-propstack</code>' ),
 					)
@@ -119,7 +119,7 @@ class EditView extends KnowledgeCenter_Base {
 			$text .= '<p>' . __( '<strong>Tip:</strong> Open an object or the list of objects on your website while you are logged in. The entry <em>Edit object view</em> in the admin bar shows which template is used and leads you to it.', 'connector-for-propstack' ) . '</p>';
 		} else {
 			/* translators: %1$s will be replaced by a link to the settings. */
-			$text .= '<p>' . sprintf( __( '<strong>Tip:</strong> Enable <em>Show hints in frontend</em> under %1$s. Then the admin bar on your website shows which template is used for objects and leads you to it.', 'connector-for-propstack' ), $this->get_settings_link( __( 'Advanced settings > Miscellaneous', 'connector-for-propstack' ), 'propstack_connector_advanced', 'propstack_connector_advanced_settings' ) ) . '</p>';
+			$text .= '<p>' . sprintf( __( '<strong>Tip:</strong> Enable <em>Show hints in frontend</em> under %1$s. Then the admin bar on your website shows which template is used for objects and leads you to it.', 'connector-for-propstack' ), $this->get_settings_link( __( 'System > General', 'connector-for-propstack' ), 'propstack_connector_advanced', 'propstack_connector_advanced_settings' ) ) . '</p>';
 		}
 
 		// return the resulting text.

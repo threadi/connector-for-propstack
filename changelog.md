@@ -38,6 +38,10 @@
 - Optimized the message if too many objects would be deleted after an import: it no longer claims that Propstack does
   not deliver these objects (they could also be excluded by a restriction), mentions that they have not been updated
   and contains the hint where the objects excluded by a restriction can be found
+- The title of an object is shown as readonly in the backend with a link to Propstack, as each import updates it
+- Rearranged the settings in fewer tabs: the API key is found in "Connection", the restrictions in "Import", the maps
+  in "Display" and the queue and permissions in "System" (previously "Advanced settings"); no setting is lost, links to
+  the previous places are forwarded and older versions of Connector for Propstack Pro are supported
 
 ### Fixed
 
@@ -47,6 +51,10 @@
 - Fixed settings for maps, filters and sortings, which remained in the database after the uninstallation
 - Fixed PHPStan findings with the WordPress stubs 7.2 (IDs of posts, names of taxonomies, inner blocks)
 - Fixed KSES error in WordPress 7.2 if third party plugins use the parameters faulty
+- Fixed list of objects in the backend, which showed only the objects imported by the actual user by default
+- Fixed hints without imported objects, whose link did not lead to the restrictions of the import
+- Fixed objects, which could not be saved in the backend if they have been imported by another user
+- Fixed some typos
 
 ## [3.2.1] - 07.12.2026
 

@@ -500,7 +500,7 @@ class ImmoObjects {
 
 		// add a tab on this page.
 		$import_tab = $settings_page->add_tab( 'propstack_connector_import', 20 );
-		$import_tab->set_title( __( 'Imports', 'connector-for-propstack' ) );
+		$import_tab->set_title( __( 'Import', 'connector-for-propstack' ) );
 
 		// add a tab for the objects.
 		$import_objects_tab = $import_tab->add_tab( 'propstack_connector_objects_import', 10 );
@@ -529,7 +529,7 @@ class ImmoObjects {
 			$field->set_button_title( __( 'Import now', 'connector-for-propstack' ) );
 			$field->set_title( __( 'Import objects', 'connector-for-propstack' ) );
 			/* translators: %1$s  will ber replaced by a URL. */
-			$field->set_description( sprintf( __( 'Configure <a href="%1$s">here</a> which objects you would like to display on your website.', 'connector-for-propstack' ), Settings::get_instance()->get_url( 'propstack_connector_objects' ) ) );
+			$field->set_description( sprintf( __( 'Configure <a href="%1$s">here</a> which objects you would like to display on your website.', 'connector-for-propstack' ), Settings::get_instance()->get_url( 'propstack_connector_import', 'propstack_connector_import_restrictions' ) ) );
 			$field->set_button_url( $this->get_import_url() );
 			$field->add_data( 'dialog', (string) wp_json_encode( $this->get_import_dialog() ) );
 			$field->add_class( 'easy-dialog-for-wordpress' );
@@ -639,7 +639,7 @@ class ImmoObjects {
 
 		// add a tab on this page.
 		$objects_tab = $settings_page->add_tab( 'propstack_connector_objects', 30 );
-		$objects_tab->set_title( __( 'Objects', 'connector-for-propstack' ) );
+		$objects_tab->set_title( __( 'Display', 'connector-for-propstack' ) );
 
 		// add a sub tab for restrictions.
 		$restrictions_tab = $objects_tab->add_tab( 'propstack_connector_import_restrictions', 10 );
@@ -848,7 +848,7 @@ class ImmoObjects {
 		$setting->set_section( $section );
 		$field = new Number( $settings_obj );
 		$field->set_title( __( 'Limit for objects', 'connector-for-propstack' ) );
-		$field->set_description( __( 'This limits the amount of objects during one import run. If the limit is reached, a new import run is startet automatically. There is not hard limit to import objects. The higher this number is, the greater the likelihood of a timeout when importing objects.', 'connector-for-propstack' ) );
+		$field->set_description( __( 'This limits the amount of objects during one import run. If the limit is reached, a new import run is started automatically. There is no hard limit to import objects. The higher this number is, the greater the likelihood of a timeout when importing objects.', 'connector-for-propstack' ) );
 		$setting->set_field( $field );
 
 		// add setting.

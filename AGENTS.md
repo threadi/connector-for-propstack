@@ -105,7 +105,7 @@ The release zip contains only what `bin/build-release.sh collect` lists. `AGENTS
 
 ## Abilities
 
-`Abilities`, `Display_Abilities`, `Template_Abilities` register WordPress abilities (category `connector-for-propstack`, e.g. `get-objects`, `start-import`, `save-template`) for MCP clients. Site operators switch them off under *Advanced settings > Abilities* (*Provide abilities*, `Abilities_Settings`). Abilities which save settings or templates support `dry_run` (default: only show what would change). Keep this for new abilities which change something, and never return secrets (API keys) from an ability.
+`Abilities`, `Display_Abilities`, `Template_Abilities` register WordPress abilities (category `connector-for-propstack`, e.g. `get-objects`, `start-import`, `save-template`) for MCP clients. Site operators switch them off under *System > Abilities* (*Provide abilities*, `Abilities_Settings`). Abilities which save settings or templates support `dry_run` (default: only show what would change). Keep this for new abilities which change something, and never return secrets (API keys) from an ability.
 
 ## Coding conventions
 
