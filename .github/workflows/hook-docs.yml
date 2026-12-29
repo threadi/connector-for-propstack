@@ -29,7 +29,7 @@ jobs:
 
       - name: Generate hook documentation
         # the same call as in the ant build (build/build.xml, target "generate-documentation").
-        run: vendor/bin/wp-documentor parse app --format=markdown --output=doc/hooks.md --prefix=cfprop_ --exclude=Support.php --exclude=Transients.php
+        run: vendor/bin/wp-documentor parse app --format=markdown --output=doc/hooks.md --prefix=cfprop_ --exclude=Support.php --exclude=Transients.php --exclude=Dependencies
 
       - name: Commit the documentation if it changed
         env:

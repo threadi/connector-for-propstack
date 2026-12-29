@@ -7,7 +7,7 @@
  * @param string               $list       The output of the objects in the design of the list of objects.
  *
  * @package connector-for-propstack
- * @version: 3.3.0
+ * @version: 4.0.0
  */
 
 // prevent direct access.

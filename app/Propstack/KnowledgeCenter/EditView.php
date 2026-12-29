@@ -108,7 +108,7 @@ class EditView extends KnowledgeCenter_Base {
 		 *
 		 * E.g. Connector for Propstack Pro adds the templates of the active page builders.
 		 *
-		 * @since 3.3.0 Available since 3.3.0.
+		 * @since 4.0.0 Available since 4.0.0.
 		 * @param string $hints       The hints as HTML.
 		 * @param string $environment The environment: "page_builder", "block_theme" or "classic_theme".
 		 */

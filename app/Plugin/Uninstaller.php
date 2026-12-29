@@ -134,7 +134,7 @@ class Uninstaller {
 		 * Filter the max. seconds a request may use to delete the entries of this plugin during
 		 * its uninstallation or its reset.
 		 *
-		 * @since 3.3.0 Available since 3.3.0.
+		 * @since 4.0.0 Available since 4.0.0.
 		 *
 		 * @param int $seconds The max. seconds (default 20).
 		 */
@@ -199,7 +199,7 @@ class Uninstaller {
 		 * one via its callback, until the time limit of the request is reached. The steps run in the
 		 * order of their priority.
 		 *
-		 * @since 3.3.0 Available since 3.3.0.
+		 * @since 4.0.0 Available since 4.0.0.
 		 *
 		 * @param array<string,array{label: string, post_type: string, meta_key: string, priority: int, callback: callable}> $steps The steps.
 		 */

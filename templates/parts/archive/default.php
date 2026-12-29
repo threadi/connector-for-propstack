@@ -5,7 +5,7 @@
  * @param array<string,mixed> $attributes List of settings.
  *
  * @package connector-for-propstack
- * @version: 3.3.0
+ * @version: 4.0.0
  */
 
 // prevent direct access.
@@ -29,7 +29,7 @@ use ConnectorForPropstack\Propstack\ImmoObject;
 		 *
 		 * An empty string uses the template parts of the attribute "templates".
 		 *
-		 * @since 3.3.0 Available since 3.3.0.
+		 * @since 4.0.0 Available since 4.0.0.
 		 * @param string              $cfprop_entry       The content of the entry.
 		 * @param ImmoObject          $cfprop_immo_object The immo object.
 		 * @param array<string,mixed> $attributes         List of attributes.

@@ -1,75 +1,44 @@
 # Changelog
 
-## [Unreleased]
+## [4.0.0] - 04.01.2027
 
 ### Added
 
-- Added the widget "Similar objects" as block and shortcode "[cfprop_widget_similar_objects]" for the detail view of
-  objects: it shows up to 3 published objects of the same marketing and object type, which are closest in price and
-  distance, in the design of the list of objects; it is not part of any template, so add it where you want to show it.
-  It has no settings (they are available in Connector for Propstack Pro) and outputs nothing if there are no matches
-- Added hooks "cfprop_similar_objects_settings", "cfprop_similar_objects_texts", "cfprop_similar_objects_query_params",
-  "cfprop_similar_objects_score" and "cfprop_widget_similar_objects_params" to change the widget "Similar objects"
-- Added hooks "cfprop_archive_default_templates" for the default parts of each object in the list of objects and
-  "cfprop_archive_entry_output" to replace the content of an object in this list (used by Connector for Propstack Pro)
-- Added attribute "sorting_position" (right or left) for the sorting above the list of objects and hook
-  "cfprop_archive_sorting_classes"
-- Added hooks "cfprop_knowledge_center_edit_view_hints" and "cfprop_knowledge_center_show_objects_hints" for the
-  hints in the knowledge center, which depend on the theme (used by Connector for Propstack Pro for page builders)
-- Added the constant "CFPROP_API_KEY" to define the API key for Propstack in the wp-config.php instead of the settings;
-  the key is then not stored in the database and the setting is shown readonly
-- Added hook "cfprop_api_key_changed" which runs if the API key in the constant has been changed
-- Added a dialog with progress for the reset of the plugin: it deletes the objects, images and further entries in
-  several requests, so large amounts of data do not lead to a timeout
-- Added hooks "cfprop_uninstall_steps" and "cfprop_uninstall_time_limit" for the deletion of entries during the
-  uninstallation and the reset
-- Added the map service "None" in the settings for maps: no maps are shown in frontend, the map widgets and blocks
-  output nothing and no scripts or styles of the maps are loaded
-- Added hook "cfprop_map_enabled" to hide all maps
-- Added CSS classes for each field, where they were missing: in the widget "Object data", in the parts "values", "location
-  and object type" and "broker" of the views and for the description (e.g. "cfprop-field-price"), incl. classes for the
-  rows with label and value ("cfprop-field-row", "cfprop-field-row-price", "cfprop-field-label")
-- Added support for own CSS classes via the attribute "classes" in the shortcode for the object data
-- Added hook "cfprop_single_default_templates" for the default parts of the single view of an object (used by Connector
-  for Propstack Pro)
-- Added the menu item "Inquiries" below the objects (after the brokers): it shows which inquiries Connector for
-  Propstack Pro sends to Propstack and what is already possible with the inquiry button
+- Added widget "Similar objects" as block and shortcode for the detail view of objects
+- Added support for the API key via constant "CFPROP_API_KEY" in wp-config.php
+- Added menu item "Inquiries" with an overview of the possibilities for inquiries
+- Added search, grouping and examples for the fields in the settings
+- Added dialog with progress for the reset of the plugin
+- Added map service "None" to disable all maps
+- Added position (left or right) for the sorting above the list of objects
+- Added CSS classes for each field in the views of objects
+- Added support for own CSS classes in the shortcode for object data
+- Added hint in backend if the stored API key could not be decrypted
+- Added more hooks
 
 ### Changed
 
-- The uninstallation deletes the entries of the plugin within a time limit; if entries remain, it is aborted with a
-  hint before WordPress deletes the plugin, and deleting the plugin again goes on where it stopped (WP-CLI without
-  time limit)
-- Entries, which could not be deleted (e.g. as another plugin prevents it), no longer block the uninstallation or
-  the reset
-- With Connector for Propstack Pro active, the reset also deletes the projects
-- Optimized the message if too many objects would be deleted after an import: it no longer claims that Propstack does
-  not deliver these objects (they could also be excluded by a restriction), mentions that they have not been updated
-  and contains the hint where the objects excluded by a restriction can be found
-- The title of an object is shown as readonly in the backend with a link to Propstack, as each import updates it
-- Rearranged the settings in fewer tabs: the API key is found in "Connection", the restrictions in "Import", the maps
-  in "Display" and the queue and permissions in "System" (previously "Advanced settings"); no setting is lost, links to
-  the previous places are forwarded and older versions of Connector for Propstack Pro are supported
-- The fields in the settings are grouped by their category and could be searched and limited to fields with an example
-- The settings for the visibility of fields and for the content of objects are saved in one option per object type,
-  which only contains the changes to the defaults, instead of one option for each field (several thousand entries with
-  Connector for Propstack Pro); existing settings are taken over, exported settings of older versions can be imported
-- The examples of the fields are read from the imported objects and no longer saved in own options
+- Rearranged the settings in fewer tabs
+- Settings for the visibility of fields are now saved in one option per object type
+- Uninstallation and reset now also support large amounts of data
+- Title of objects is now readonly in backend
+- Optimized message if too many objects would be deleted after an import
+- Optimized hints and log entries about the encryption
+- Updated dependencies, incl. new format for encrypted values
 
 ### Fixed
 
-- Fixed images in lists of objects on the page of an object, which showed the large title of the single view on them
-- Fixed grey background and spacing of the whole page of an object with a template from Elementor, if it also contains a
-  list of objects
-- Fixed position of the sorting above the list of objects in the block editor (left instead of right as in frontend)
-- Fixed endless loop, which let requests hang, if the stored API key could not be decrypted (e.g. after moving the
-  website); errors of the encryption are now logged only once a day
-- Fixed settings for maps, filters and sortings, which remained in the database after the uninstallation
-- Fixed PHPStan findings with the WordPress stubs 7.2 (IDs of posts, names of taxonomies, inner blocks)
+- Fixed too large titles in lists of objects on the detail page of an object
+- Fixed grey background on detail pages with Elementor templates
+- Fixed position of the sorting in block editor
+- Fixed endless loop if the stored API key could not be decrypted
+- Fixed list of objects in backend, which showed only own objects by default
+- Fixed saving of objects in backend which have been imported by another user
+- Fixed link in the hint about missing objects
+- Fixed missing filters in the settings with the view "DataView"
+- Fixed saving of hidden filters in the settings with the view "DataView"
+- Fixed settings which remained in the database after uninstallation
 - Fixed KSES error in WordPress 7.2 if third party plugins use the parameters faulty
-- Fixed list of objects in the backend, which showed only the objects imported by the actual user by default
-- Fixed hints without imported objects, whose link did not lead to the restrictions of the import
-- Fixed objects, which could not be saved in the backend if they have been imported by another user
 - Fixed some typos
 
 ## [3.2.1] - 07.12.2026

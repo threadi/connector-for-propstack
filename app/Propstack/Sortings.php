@@ -889,7 +889,7 @@ class Sortings {
 	 * The block editor renders the lists via REST, so the styles enqueued during the output are not loaded there.
 	 * Without them, the sorting would be shown on another position than in frontend.
 	 *
-	 * @since 3.3.0 Available since 3.3.0.
+	 * @since 4.0.0 Available since 4.0.0.
 	 * @return void
 	 */
 	public function enqueue_editor_styles(): void {

@@ -34,7 +34,7 @@ class Field_Visibility {
 	public const CONTENT = 'cfprop_content_fields_';
 
 	/**
-	 * Prefix of the options before version 3.3.0, which had one option per field and object type.
+	 * Prefix of the options before version 4.0.0, which had one option per field and object type.
 	 */
 	private const PREVIOUS_PREFIX = 'propstack_connector_fields_';
 
@@ -359,7 +359,7 @@ class Field_Visibility {
 	}
 
 	/**
-	 * Return the state of a field of a taxonomy for its option before version 3.3.0.
+	 * Return the state of a field of a taxonomy for its option before version 4.0.0.
 	 *
 	 * Older versions of Connector for Propstack Pro still read these options. Without this, fields which are hidden by
 	 * the user (e.g. the phone number of a broker) would be visible until the Pro plugin is updated, too.
@@ -375,7 +375,7 @@ class Field_Visibility {
 	}
 
 	/**
-	 * Return the name of the option for a field of a taxonomy before version 3.3.0.
+	 * Return the name of the option for a field of a taxonomy before version 4.0.0.
 	 *
 	 * @param Field_Base $field    The field.
 	 * @param Taxonomy   $taxonomy The taxonomy.
@@ -423,7 +423,7 @@ class Field_Visibility {
 	}
 
 	/**
-	 * Use the values for single fields from an export of the settings before version 3.3.0.
+	 * Use the values for single fields from an export of the settings before version 4.0.0.
 	 *
 	 * @param mixed $settings The imported settings.
 	 *

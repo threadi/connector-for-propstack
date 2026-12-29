@@ -40,7 +40,7 @@ class Maps {
 	/**
 	 * The name for "no map service": maps are not shown at all.
 	 *
-	 * @since 3.3.0
+	 * @since 4.0.0
 	 */
 	public const PROVIDER_NONE = 'none';
 
@@ -336,7 +336,7 @@ class Maps {
 	 * With the map service "none", the map widgets and blocks show nothing in frontend
 	 * and no scripts or styles of the maps are loaded.
 	 *
-	 * @since 3.3.0
+	 * @since 4.0.0
 	 *
 	 * @return bool
 	 */
@@ -352,7 +352,7 @@ class Maps {
 		 * Return false to hide all maps, e.g. on single pages. Maps without a chosen map service
 		 * could not be enabled with this filter.
 		 *
-		 * @since 3.3.0 Available since 3.3.0.
+		 * @since 4.0.0 Available since 4.0.0.
 		 * @param bool $enabled True if maps are shown.
 		 */
 		return (bool) apply_filters( 'cfprop_map_enabled', true );

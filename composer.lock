@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "e04dc586579c5ca8f25d945d07b6fadb",
+    "content-hash": "fb15f966741c772c7b5d58d7b26eb9fc",
     "packages": [
         {
             "name": "threadi/crypt-for-wordpress",

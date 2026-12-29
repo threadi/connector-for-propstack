@@ -16,11 +16,39 @@ defined( 'ABSPATH' ) || exit;
  */
 class Crypt {
 	/**
+	 * Codes of the crypt library, which are only warnings: the encryption works nevertheless.
+	 *
+	 * @var array<int,string>
+	 */
+	private const WARNINGS = array(
+		'insecure_place_database',
+		'insecure_place_wordpress_salts',
+		'key_in_inactive_place',
+		'key_saved_in_fallback_place',
+		'slug_depends_on_path',
+		'slug_not_unique',
+	);
+
+	/**
+	 * The first bytes of each encrypted value since version 4.3.0 of the crypt library.
+	 *
+	 * @var string
+	 */
+	private const FORMAT_MARKER = "\xF3CW";
+
+	/**
 	 * The used crypt object.
 	 *
 	 * @var \CryptForWordPress\Crypt|null
 	 */
 	private ?\CryptForWordPress\Crypt $crypt_obj = null;
+
+	/**
+	 * List of settings with a stored value, which could not be decrypted.
+	 *
+	 * @var array<string,bool>
+	 */
+	private array $unreadable = array();
 
 	/**
 	 * Instance of this object.
@@ -104,6 +132,46 @@ class Crypt {
 	}
 
 	/**
+	 * Return whether the given code of the crypt library is only a warning, which does not prevent the encryption.
+	 *
+	 * @param string $code The code.
+	 *
+	 * @return bool
+	 */
+	public static function is_warning( string $code ): bool {
+		return in_array( $code, self::WARNINGS, true );
+	}
+
+	/**
+	 * Return whether the given encrypted value uses the format of the crypt library since version 4.3.0.
+	 *
+	 * @param string $encrypted_string The encrypted value.
+	 *
+	 * @return bool
+	 */
+	private function has_new_format( string $encrypted_string ): bool {
+		return str_starts_with( (string) base64_decode( $encrypted_string, true ), self::FORMAT_MARKER ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- The encrypted values are base64-encoded.
+	}
+
+	/**
+	 * Return whether a value is stored in the given setting, which could not be decrypted.
+	 *
+	 * @param string $context The context, which is the name of the setting.
+	 *
+	 * @return bool
+	 */
+	public function is_unreadable( string $context ): bool {
+		// forget the result of a former read, as the value could have been changed meanwhile.
+		unset( $this->unreadable[ $context ] );
+
+		// read the setting: this runs the callback, if a value is stored.
+		get_option( $context );
+
+		// return the result.
+		return isset( $this->unreadable[ $context ] );
+	}
+
+	/**
 	 * Return the callback to encrypt the value of a setting, bound to a context.
 	 *
 	 * @param string $context The context, e.g. the name of the setting.
@@ -146,8 +214,20 @@ class Crypt {
 
 			$plain = $this->decrypt( $value, $context );
 
-			// transition: the value has been encrypted before the context existed.
-			return '' !== $plain ? $plain : $this->decrypt( $value );
+			// transition: the value could have been encrypted before the context existed.
+			// hint: never the case for values in the new format, a second try would only cause a second error.
+			if ( '' === $plain && ! $this->has_new_format( $value ) ) {
+				$plain = $this->decrypt( $value );
+			}
+
+			// remember whether the value could be decrypted.
+			unset( $this->unreadable[ $context ] );
+			if ( '' === $plain ) {
+				$this->unreadable[ $context ] = true;
+			}
+
+			// return the plain value.
+			return $plain;
 		};
 	}
 }

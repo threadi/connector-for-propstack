@@ -90,7 +90,7 @@ class Similar_Objects extends Widget_Base {
 		 *
 		 * Used by Connector for Propstack Pro to use the settings of the widget.
 		 *
-		 * @since 3.3.0 Available since 3.3.0.
+		 * @since 4.0.0 Available since 4.0.0.
 		 * @param array<string,mixed> $settings   The settings, see Similar_Objects::get_default_settings().
 		 * @param array<string,mixed> $attributes The attributes of the widget.
 		 */
@@ -103,7 +103,7 @@ class Similar_Objects extends Widget_Base {
 		/**
 		 * Filter the texts of the widget for similar objects: the title above the objects and the text if there are none.
 		 *
-		 * @since 3.3.0 Available since 3.3.0.
+		 * @since 4.0.0 Available since 4.0.0.
 		 * @param array<string,string> $texts      The texts ("title" and "empty").
 		 * @param array<string,mixed>  $attributes The attributes of the widget.
 		 */
@@ -194,7 +194,7 @@ class Similar_Objects extends Widget_Base {
 		/**
 		 * Filter the params of the widget for similar objects (for the shortcode description).
 		 *
-		 * @since 3.3.0 Available since 3.3.0.
+		 * @since 4.0.0 Available since 4.0.0.
 		 * @param array<string,array<string,mixed>> $params The params.
 		 */
 		return apply_filters( 'cfprop_widget_similar_objects_params', $params );

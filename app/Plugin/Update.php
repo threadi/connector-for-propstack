@@ -97,8 +97,8 @@ class Update {
 			if ( version_compare( $db_plugin_version, '3.0.0', '<' ) ) {
 				$this->version300();
 			}
-			if ( version_compare( $db_plugin_version, '3.3.0', '<' ) ) {
-				$this->version330();
+			if ( version_compare( $db_plugin_version, '4.0.0', '<' ) ) {
+				$this->version400();
 			}
 
 			// log that this update has been run.
@@ -235,11 +235,11 @@ class Update {
 	}
 
 	/**
-	 * Run on update to 3.3.0.
+	 * Run on update to 4.0.0.
 	 *
 	 * @return void
 	 */
-	private function version330(): void {
+	private function version400(): void {
 		// move the settings for single fields to one option per object type.
 		Field_Visibility::get_instance()->migrate();
 	}

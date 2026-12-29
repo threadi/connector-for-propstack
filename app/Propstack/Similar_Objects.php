@@ -223,7 +223,7 @@ class Similar_Objects {
 			 *
 			 * The results are cached until the next change of an object or import, for one day at most.
 			 *
-			 * @since 3.3.0 Available since 3.3.0.
+			 * @since 4.0.0 Available since 4.0.0.
 			 * @param float                    $score        The score.
 			 * @param int                      $candidate_id The post-ID of the object, which could be shown.
 			 * @param ImmoObject               $immo_object  The object, for which similar objects are requested.
@@ -302,7 +302,7 @@ class Similar_Objects {
 		/**
 		 * Filter the query for the objects, which could be shown as similar objects, and for the output of the chosen ones.
 		 *
-		 * @since 3.3.0 Available since 3.3.0.
+		 * @since 4.0.0 Available since 4.0.0.
 		 * @param array<string,mixed> $query_params The parameters for "WP_Query".
 		 * @param ImmoObject          $immo_object  The object, for which similar objects are requested.
 		 */

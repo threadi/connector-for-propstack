@@ -169,7 +169,7 @@ Hint: this check runs against the VIP-GO platform, which is not our target for t
 
 ## Generate documentation
 
-`vendor/bin/wp-documentor parse app --format=markdown --output=doc/hooks.md --prefix=cfprop_ --exclude=Settings.php --exclude=Transients.php`
+`vendor/bin/wp-documentor parse app --format=markdown --output=doc/hooks.md --prefix=cfprop_ --exclude=Support.php --exclude=Transients.php --exclude=Dependencies`
 
 ## Analyze with PHPStan
 

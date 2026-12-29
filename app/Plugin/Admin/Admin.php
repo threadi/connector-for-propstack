@@ -11,6 +11,7 @@ namespace ConnectorForPropstack\Plugin\Admin;
 defined( 'ABSPATH' ) || exit;
 
 use ConnectorForPropstack\Dependencies\easyTransientsForWordPress\Transients;
+use ConnectorForPropstack\Plugin\Api_Key;
 use ConnectorForPropstack\Plugin\Crypt;
 use ConnectorForPropstack\Plugin\Helper;
 use ConnectorForPropstack\Plugin\Log;
@@ -80,6 +81,7 @@ class Admin {
 		add_action( 'admin_init', array( $this, 'save_slugs' ) );
 		add_action( 'admin_init', array( $this, 'get_setting_errors' ), 100 );
 		add_action( 'admin_menu', array( $this, 'mark_errors_in_menu' ), 999 );
+		add_action( 'admin_init', array( $this, 'check_api_key' ), 100 );
 		add_action( 'shutdown', array( $this, 'check_crypt' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'add_js_and_styles' ), 10, 0 );
 		add_filter( 'admin_body_class', array( $this, 'add_body_classes' ) );
@@ -362,7 +364,53 @@ class Admin {
 	}
 
 	/**
-	 * Log crypt errors.
+	 * Show a hint, if the stored API key could not be decrypted anymore, e.g. as the key for the encryption is lost.
+	 *
+	 * @return void
+	 */
+	public function check_api_key(): void {
+		// bail on AJAX-requests (e.g., the heartbeat).
+		if ( wp_doing_ajax() ) {
+			return;
+		}
+
+		// get the hint.
+		$transient_name = 'propstack_connector_api_key_unreadable';
+		$transient_obj  = Transients::get_instance()->get_transient_by_name( $transient_name );
+
+		// remove the hint, if the API key is readable or not set.
+		if ( ! Setup::get_instance()->is_completed() || ! Crypt::get_instance()->is_unreadable( Api_Key::OPTION ) ) {
+			if ( $transient_obj->is_set() ) {
+				$transient_obj->delete();
+			}
+			return;
+		}
+
+		// bail if the hint is already set.
+		if ( $transient_obj->is_set() ) {
+			return;
+		}
+
+		// create the text for the hint.
+		$text  = '<p><strong>' . __( 'The stored API key for Propstack can no longer be decrypted.', 'connector-for-propstack' ) . '</strong> ' . __( 'Until this is resolved, your objects will not be updated. Objects already imported will remain visible.', 'connector-for-propstack' ) . '</p>';
+		$text .= '<p>' . __( 'This usually happens after moving the website or replacing the <code>wp-config.php</code>, as the key used for the encryption is stored there.', 'connector-for-propstack' ) . '</p>';
+		/* translators: %1$s will be replaced by a URL. */
+		$text .= '<p>' . sprintf( __( 'Please <a href="%1$s">enter your API key again</a>.', 'connector-for-propstack' ), esc_url( Settings::get_instance()->get_url( 'propstack_connector_basic' ) ) ) . '</p>';
+
+		// show the hint.
+		$transient_obj = Transients::get_instance()->add();
+		$transient_obj->set_dismissible_days( 2 );
+		$transient_obj->set_name( $transient_name );
+		$transient_obj->set_message( $text );
+		$transient_obj->set_type( 'error' );
+		$transient_obj->set_prioritized( true );
+		$transient_obj->save();
+	}
+
+	/**
+	 * Show a hint, if the key for the encryption is stored in the database.
+	 *
+	 * Hint: the errors itself are logged by save_crypt_error().
 	 *
 	 * @return void
 	 */
@@ -377,70 +425,61 @@ class Admin {
 			return;
 		}
 
+		// get the hint.
+		$transient_name = 'propstack_connector_crypt_database_warning';
+		$transient_obj  = Transients::get_instance()->get_transient_by_name( $transient_name );
+
 		// get crypt errors.
 		$crypt_errors = Crypt::get_instance()->get_crypt_obj()->get_errors();
 
-		// bail if no errors occurred.
-		if ( null === $crypt_errors ) {
-			Transients::get_instance()->get_transient_by_name( 'propstack_connector_crypt_database_warning' )->delete();
-			return;
-		}
-
-		// check the errors for the special case "insecure_place_database".
-		foreach ( $crypt_errors->get_error_codes() as $error_code ) {
-			// bail if this is not the error we are looking for.
-			if ( 'insecure_place_database' !== $error_code ) {
-				continue;
+		// remove the hint, if the key is not stored in the database.
+		if ( null === $crypt_errors || ! in_array( 'insecure_place_database', $crypt_errors->get_error_codes(), true ) ) {
+			if ( $transient_obj->is_set() ) {
+				$transient_obj->delete();
 			}
-
-			// create the text for the hint.
-			$text  = '<p><strong>' . __( 'The key used to encrypt your privacy data is currently stored in the database along with that data. <u>This is strongly discouraged.</u>', 'connector-for-propstack' ) . '</strong></p>';
-			$text .= '<p>' . __( 'To resolve this, please check why your <code>wp-config.php</code> file is not writable. Alternatively, at least the directory <code>/wp-content/mu-plugins/</code> must be writable. If you have any questions about this, please contact your hosting support team.', 'connector-for-propstack' ) . '</p>';
-
-			// show a hint about this problem.
-			$transient_obj = Transients::get_instance()->add();
-			$transient_obj->set_dismissible_days( 2 );
-			$transient_obj->set_name( 'propstack_connector_crypt_database_warning' );
-			$transient_obj->set_message( $text );
-			$transient_obj->set_type( 'error' );
-			$transient_obj->set_prioritized( true );
-			$transient_obj->save();
-		}
-
-		// get the messages.
-		$messages = Helper::get_json( $crypt_errors->get_error_messages() );
-
-		// bail if these errors have already been logged within the last day.
-		if ( ! $this->is_new_log_entry( 'crypt', $messages ) ) {
 			return;
 		}
 
-		// add them in the log.
-		Log::get_instance()->add( __( 'Error in crypt support:', 'connector-for-propstack' ) . '<code>' . esc_html( $messages ) . '</code>', 'error', 'system' );
+		// create the text for the hint.
+		$text = '<p><strong>' . __( 'Your API key is encrypted, but the key for its encryption is stored in the same database.', 'connector-for-propstack' ) . '</strong> ' . __( 'The plugin works without restrictions, but the API key is less protected.', 'connector-for-propstack' ) . '</p>';
+		/* translators: %1$s will be replaced by a line of PHP code. */
+		$text .= '<p>' . sprintf( __( 'The reason is that neither the <code>wp-config.php</code> nor the directory for must-use plugins is writable. We recommend adding your API key to the <code>wp-config.php</code> with the following line, so it is no longer read from the database: %1$s', 'connector-for-propstack' ), '<code>define( \'' . Api_Key::CONSTANT . '\', \'…\' );</code>' ) . '</p>';
+
+		// show a hint about this problem.
+		$transient_obj = Transients::get_instance()->add();
+		$transient_obj->set_dismissible_days( 30 );
+		$transient_obj->set_name( $transient_name );
+		$transient_obj->set_message( $text );
+		$transient_obj->set_type( 'error' );
+		$transient_obj->set_prioritized( true );
+		$transient_obj->save();
 	}
 
 	/**
 	 * Return whether a log entry with the given text is new, which means it has not been logged within the last day.
 	 *
-	 * Used to prevent flooding the log with the same entry on each request.
+	 * Used to prevent flooding the log with the same entries on each request.
 	 *
-	 * @param string $type The type of the entry, e.g., "crypt".
+	 * @param string $type The type of the entry, e.g., "crypt_error".
 	 * @param string $text The text of the entry.
 	 *
 	 * @return bool
 	 */
-	private function is_new_log_entry( string $type, string $text ): bool {
-		// get the name of the transient for this text.
+	public function is_new_log_entry( string $type, string $text ): bool {
+		// get the entries of this type, which have been logged within the last day.
 		$transient_name = 'cfprop_logged_' . $type;
+		$entries        = get_transient( $transient_name );
+		$entries        = is_array( $entries ) ? array_filter( $entries, static fn( $time ) => absint( $time ) > time() - DAY_IN_SECONDS ) : array();
 		$hash           = md5( $text );
 
 		// bail if this text has already been logged.
-		if ( get_transient( $transient_name ) === $hash ) {
+		if ( isset( $entries[ $hash ] ) ) {
 			return false;
 		}
 
 		// remember this text for one day.
-		set_transient( $transient_name, $hash, DAY_IN_SECONDS );
+		$entries[ $hash ] = time();
+		set_transient( $transient_name, $entries, DAY_IN_SECONDS );
 
 		// return true as this is a new entry.
 		return true;
@@ -537,6 +576,9 @@ class Admin {
 	 * @return void
 	 */
 	private function log_crypt_error( string $code, string $message, array $data ): void {
+		// check whether this is only a warning.
+		$is_warning = Crypt::is_warning( $code );
+
 		// collect the data for the log entry.
 		$log_entry = array(
 			__( 'Error Code', 'connector-for-propstack' ) => '<code>' . $code . '</code>',
@@ -546,7 +588,7 @@ class Admin {
 
 		// log the data.
 		Log::get_instance()->add(
-			'<strong>' . __( 'Error in encryption:', 'connector-for-propstack' ) . '</strong><br>' . wp_kses_post(
+			'<strong>' . ( $is_warning ? __( 'Hint about the encryption:', 'connector-for-propstack' ) : __( 'Error in encryption:', 'connector-for-propstack' ) ) . '</strong><br>' . wp_kses_post(
 				implode(
 					'<br>',
 					array_map(
@@ -556,7 +598,7 @@ class Admin {
 					)
 				)
 			),
-			( Setup::get_instance()->is_completed() ? 'error' : 'info' ),
+			( ! $is_warning && Setup::get_instance()->is_completed() ? 'error' : 'info' ),
 			'system'
 		);
 	}

@@ -155,7 +155,7 @@ class Archive extends Widget_Base {
 	 * The list does not depend on the request: filters, sorting and page number of the visitor are not used.
 	 * Without any objects, an empty string is returned.
 	 *
-	 * @since 3.3.0 Available since 3.3.0.
+	 * @since 4.0.0 Available since 4.0.0.
 	 * @param array<string,mixed> $query_params The parameters for "WP_Query".
 	 * @param array<string,mixed> $attributes   The attributes, like for the archive widget.
 	 *
@@ -270,7 +270,7 @@ class Archive extends Widget_Base {
 		 * Each name is used for the action "cfprop_template_<name>". The list is only used if the widget,
 		 * block or shortcode does not set its own list via the attribute "templates".
 		 *
-		 * @since 3.3.0 Available since 3.3.0.
+		 * @since 4.0.0 Available since 4.0.0.
 		 * @param array<int,string>   $templates  List of template parts in their order.
 		 * @param array<string,mixed> $attributes The attributes of the archive widget.
 		 */
@@ -308,7 +308,7 @@ class Archive extends Widget_Base {
 	 * The sorting is shown on the right side above the list. With the attribute "sorting_position"
 	 * set to "left" it is shown on the left side.
 	 *
-	 * @since 3.3.0 Available since 3.3.0.
+	 * @since 4.0.0 Available since 4.0.0.
 	 * @param array<string,mixed> $attributes The attributes of the widget.
 	 *
 	 * @return string
@@ -319,7 +319,7 @@ class Archive extends Widget_Base {
 		/**
 		 * Filter the CSS classes for the selection of the sorting above the list of objects.
 		 *
-		 * @since 3.3.0 Available since 3.3.0.
+		 * @since 4.0.0 Available since 4.0.0.
 		 * @param string              $classes    The CSS classes (separated by spaces).
 		 * @param array<string,mixed> $attributes The attributes of the archive widget.
 		 */

@@ -76,6 +76,13 @@ class TransientsDismissFixesE extends \WP_Ajax_UnitTestCase {
 	 * @return void
 	 */
 	public function test_dismiss_is_rejected_for_subscriber(): void {
+		// add the transient, as requests for unknown transients are ignored before the capability is checked.
+		$transient = Transients::get_instance()->add();
+		$transient->set_name( 'cfprop_test_transient' );
+		$transient->set_message( 'Test' );
+		$transient->set_type( 'error' );
+		$transient->save();
+
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
 
 		$count_before = $this->get_dismiss_marker_count();
@@ -85,10 +92,13 @@ class TransientsDismissFixesE extends \WP_Ajax_UnitTestCase {
 		$this->assertArrayHasKey( 'success', $response );
 		$this->assertFalse( $response['success'] );
 		$this->assertSame( $count_before, $this->get_dismiss_marker_count() );
+		$this->assertTrue( Transients::get_instance()->get_transient_by_name( 'cfprop_test_transient' )->is_set() );
 	}
 
 	/**
-	 * Test if a request for an unknown transient does not create any dismiss-marker.
+	 * Test if a request for an unknown transient is ignored without response and does not create any dismiss-marker.
+	 *
+	 * Another plugin, which uses the same library, could handle this request.
 	 *
 	 * @return void
 	 */
@@ -99,8 +109,7 @@ class TransientsDismissFixesE extends \WP_Ajax_UnitTestCase {
 
 		$response = $this->run_dismiss_request();
 
-		$this->assertArrayHasKey( 'success', $response );
-		$this->assertFalse( $response['success'] );
+		$this->assertSame( array(), $response );
 		$this->assertSame( $count_before, $this->get_dismiss_marker_count() );
 	}
 

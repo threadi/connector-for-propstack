@@ -158,7 +158,7 @@ class Single extends Widget_Base {
 		 * Each name is used for the action "cfprop_template_<name>". The list is only used if the widget,
 		 * block or shortcode does not set its own list via the attribute "templates".
 		 *
-		 * @since 3.3.0 Available since 3.3.0.
+		 * @since 4.0.0 Available since 4.0.0.
 		 * @param array<int,string>   $templates  List of template parts in their order.
 		 * @param array<string,mixed> $attributes The attributes of the single widget.
 		 */
