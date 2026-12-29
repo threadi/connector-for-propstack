@@ -114,15 +114,16 @@ class Template_Adapter extends Template_Adapter_Base {
 	 */
 	private function get_block_template_types(): array {
 		return array(
-			self::BLOCK_PREFIX . 'field'        => array( 'single' ),
-			self::BLOCK_PREFIX . 'broker-field' => array( 'single' ),
-			self::BLOCK_PREFIX . 'description'  => array( 'single' ),
-			self::BLOCK_PREFIX . 'gallery'      => array( 'single' ),
-			self::BLOCK_PREFIX . 'energy-scale' => array( 'single' ),
-			self::BLOCK_PREFIX . 'map'          => array( 'single' ),
-			self::BLOCK_PREFIX . 'archive'      => array( 'archive' ),
-			self::BLOCK_PREFIX . 'filter'       => array( 'archive' ),
-			self::BLOCK_PREFIX . 'single'       => array(),
+			self::BLOCK_PREFIX . 'field'           => array( 'single' ),
+			self::BLOCK_PREFIX . 'broker-field'    => array( 'single' ),
+			self::BLOCK_PREFIX . 'description'     => array( 'single' ),
+			self::BLOCK_PREFIX . 'gallery'         => array( 'single' ),
+			self::BLOCK_PREFIX . 'energy-scale'    => array( 'single' ),
+			self::BLOCK_PREFIX . 'similar-objects' => array( 'single' ),
+			self::BLOCK_PREFIX . 'map'             => array( 'single' ),
+			self::BLOCK_PREFIX . 'archive'         => array( 'archive' ),
+			self::BLOCK_PREFIX . 'filter'          => array( 'archive' ),
+			self::BLOCK_PREFIX . 'single'          => array(),
 		);
 	}
 

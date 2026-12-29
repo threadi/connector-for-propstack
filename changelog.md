@@ -4,6 +4,12 @@
 
 ### Added
 
+- Added the widget "Similar objects" as block and shortcode "[cfprop_widget_similar_objects]" for the detail view of
+  objects: it shows up to 3 published objects of the same marketing and object type, which are closest in price and
+  distance, in the design of the list of objects; it is not part of any template, so add it where you want to show it.
+  It has no settings (they are available in Connector for Propstack Pro) and outputs nothing if there are no matches
+- Added hooks "cfprop_similar_objects_settings", "cfprop_similar_objects_texts", "cfprop_similar_objects_query_params",
+  "cfprop_similar_objects_score" and "cfprop_widget_similar_objects_params" to change the widget "Similar objects"
 - Added hooks "cfprop_archive_default_templates" for the default parts of each object in the list of objects and
   "cfprop_archive_entry_output" to replace the content of an object in this list (used by Connector for Propstack Pro)
 - Added attribute "sorting_position" (right or left) for the sorting above the list of objects and hook
@@ -52,6 +58,9 @@
 
 ### Fixed
 
+- Fixed images in lists of objects on the page of an object, which showed the large title of the single view on them
+- Fixed grey background and spacing of the whole page of an object with a template from Elementor, if it also contains a
+  list of objects
 - Fixed position of the sorting above the list of objects in the block editor (left instead of right as in frontend)
 - Fixed endless loop, which let requests hang, if the stored API key could not be decrypted (e.g. after moving the
   website); errors of the encryption are now logged only once a day

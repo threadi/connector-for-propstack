@@ -83,6 +83,7 @@ class Widgets {
 			'\ConnectorForPropstack\Propstack\Widgets\Inquiry_Button',
 			'\ConnectorForPropstack\Propstack\Widgets\Map',
 			'\ConnectorForPropstack\Propstack\Widgets\Object_Data',
+			'\ConnectorForPropstack\Propstack\Widgets\Similar_Objects',
 			'\ConnectorForPropstack\Propstack\Widgets\Single',
 		);
 
