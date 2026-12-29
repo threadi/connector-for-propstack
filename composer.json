@@ -1,6 +1,6 @@
 {
     "name": "threadi/connector-for-propstack",
-    "version": "3.3.0",
+    "version": "4.0.0",
     "description": "This plugin supports the embedding of Propstack objects in WordPress.",
     "authors": [
         {
@@ -70,7 +70,7 @@
         "threadi/easy-settings-for-wordpress": "^3.12.3",
         "threadi/easy-setup-for-wordpress": "^1.6.1",
         "threadi/easy-transients-for-wordpress": "^1.5.0",
-        "threadi/crypt-for-wordpress": "^4.1.2",
+        "threadi/crypt-for-wordpress": "^4.3.0",
         "ext-simplexml": "*",
         "ext-libxml": "*",
         "ext-intl": "*"

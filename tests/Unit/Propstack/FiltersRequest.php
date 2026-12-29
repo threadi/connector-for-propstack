@@ -8,9 +8,13 @@
 namespace ConnectorForPropstack\Tests\Unit\Propstack;
 
 use ConnectorForPropstack\Plugin\Cache;
+use ConnectorForPropstack\Plugin\Settings;
 use ConnectorForPropstack\Propstack\Filters;
 use ConnectorForPropstack\Propstack\Filters\Cities;
+use ConnectorForPropstack\Propstack\Filters\ObjectId;
 use ConnectorForPropstack\Tests\ConnectorForPropstackTestCase;
+use easySettingsForWordPress\Fields\FieldTable;
+use easySettingsForWordPress\Setting;
 
 /**
  * Object for tests against the request handling of \ConnectorForPropstack\Propstack\Filters
@@ -272,5 +276,34 @@ class FiltersRequest extends ConnectorForPropstackTestCase {
 		// and the list of autoloaded options.
 		wp_cache_delete( 'alloptions', 'options' );
 		$this->assertArrayNotHasKey( $option, wp_load_alloptions() );
+	}
+
+	/**
+	 * A filter which is hidden by its setting must be listed in the settings, but not in the frontend.
+	 *
+	 * Otherwise, its settings would not be known in the REST API, and it could not be shown again.
+	 *
+	 * @return void
+	 */
+	public function test_hidden_filter_is_listed_in_settings_only(): void {
+		update_option( 'propstack_connector_filters_object_id_hidden', 1 );
+
+		// in the frontend the filter is hidden.
+		$this->assertSame( array(), ObjectId::get_instance()->get() );
+
+		// in the settings it is listed.
+		Filters::get_instance()->add_settings();
+		$setting = Settings::get_instance()->get_settings_obj()->get_setting( 'propstack_connector_filters' );
+		$this->assertInstanceOf( Setting::class, $setting );
+		$field = $setting->get_field();
+		$this->assertInstanceOf( FieldTable::class, $field );
+		$names = array_map( static fn( Setting $cell ): string => $cell->get_name(), $field->get_cell_settings_flat() );
+		$this->assertContains( 'propstack_connector_filters_object_id_hidden', $names );
+
+		// and afterward it is still hidden in the frontend.
+		$this->assertFalse( Filters::get_instance()->is_adding_settings() );
+		$this->assertSame( array(), ObjectId::get_instance()->get() );
+
+		delete_option( 'propstack_connector_filters_object_id_hidden' );
 	}
 }

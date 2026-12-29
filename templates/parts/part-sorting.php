@@ -5,7 +5,7 @@
  * @param array<string,mixed> $attributes List of attributes for displaying templates.
  *
  * @package connector-for-propstack
- * @version: 3.3.0
+ * @version: 4.0.0
  */
 
 // prevent direct access.

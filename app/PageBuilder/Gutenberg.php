@@ -147,6 +147,7 @@ class Gutenberg extends PageBuilder_Base {
 			'\ConnectorForPropstack\PageBuilder\Gutenberg\Blocks\Gallery',
 			'\ConnectorForPropstack\PageBuilder\Gutenberg\Blocks\Inquiry_Button',
 			'\ConnectorForPropstack\PageBuilder\Gutenberg\Blocks\Map',
+			'\ConnectorForPropstack\PageBuilder\Gutenberg\Blocks\Similar_Objects',
 			'\ConnectorForPropstack\PageBuilder\Gutenberg\Blocks\Single',
 		);
 

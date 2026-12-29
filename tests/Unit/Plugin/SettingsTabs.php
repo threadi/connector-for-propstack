@@ -17,6 +17,27 @@ use easySettingsForWordPress\Tab;
  */
 class SettingsTabs extends ConnectorForPropstackTestCase {
 	/**
+	 * Prepare the test environment for each test: register the settings exactly once, like in a normal request.
+	 *
+	 * The preparation of the test classes runs the activation of the plugin after "init", which adds each tab again
+	 * after the tabs have already been arranged.
+	 *
+	 * @return void
+	 */
+	public function set_up(): void {
+		parent::set_up();
+
+		// forget all settings and their arrangement.
+		$settings = Settings::get_instance();
+		foreach ( array( 'settings_obj' => null, 'arranged_tabs' => array(), 'arranged_sub_tabs' => array(), 'known_tabs' => array() ) as $name => $value ) {
+			( new \ReflectionProperty( Settings::class, $name ) )->setValue( $settings, $value );
+		}
+
+		// register them again.
+		do_action( 'init' );
+	}
+
+	/**
 	 * Return the names of the main tabs with the names of their sub-tabs.
 	 *
 	 * @return array<string,array<int,string>>
@@ -64,6 +85,20 @@ class SettingsTabs extends ConnectorForPropstackTestCase {
 		$setting = Settings::get_instance()->get_settings_obj()->get_setting( 'propstack_connector_timeout' );
 		$this->assertNotFalse( $setting );
 		$this->assertSame( 'propstack_connector_advanced_plugin_settings', $setting->get_section()->get_tab()->get_name() );
+	}
+
+	/**
+	 * Test the order of the sections in the general settings: the most used ones first.
+	 *
+	 * @return void
+	 */
+	public function test_order_of_general_sections(): void {
+		$section = Settings::get_instance()->get_settings_obj()->get_setting( 'propstack_connector_timeout' )->get_section();
+		$names   = array_map( static fn( $section ): string => $section->get_name(), $section->get_tab()->get_sections() );
+		$this->assertSame(
+			array( 'propstack_connector_advanced', 'propstack_connector_debug_section', 'propstack_connector_import_export_section', 'propstack_connector_plugin_section' ),
+			array_values( $names )
+		);
 	}
 
 	/**

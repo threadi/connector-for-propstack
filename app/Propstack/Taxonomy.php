@@ -513,14 +513,16 @@ class Taxonomy {
 	 * @return bool
 	 */
 	public function is_field_default_disabled( Field_Base $field ): bool {
-		// get the name of the default fields.
-		$names = array_map(
-			static fn( $item ) => $item->get_name(),
-			$this->get_default_disabled_fields()
-		);
+		return in_array( $field->get_name(), $this->get_default_disabled_field_names(), true );
+	}
 
-		// return the result.
-		return in_array( $field->get_name(), $names, true );
+	/**
+	 * Return the names of the default disabled fields.
+	 *
+	 * @return array<int,string>
+	 */
+	public function get_default_disabled_field_names(): array {
+		return array_values( array_map( static fn( Field_Base $field ): string => $field->get_name(), $this->get_default_disabled_fields() ) );
 	}
 
 	/**

@@ -30,9 +30,10 @@ There is nothing to prepare on your hosting. Install the plugin, enter your Prop
 ✅ Object types "Apartment", "House" and "Garage" with their respective fields
 ✅ Every object gets its own URL on your website — indexable by search engines
 ✅ Works with classic themes and block themes
-✅ 10 blocks for the block editor plus [shortcodes](https://github.com/threadi/connector-for-propstack/blob/master/doc/shortcodes.md)
+✅ 11 blocks for the block editor plus [shortcodes](https://github.com/threadi/connector-for-propstack/blob/master/doc/shortcodes.md)
 ✅ Filter your object archive by city and object ID
 ✅ Let visitors sort the list of objects by price
+✅ Show similar objects on the detail page of an object
 ✅ Show the location of an object on a map with OpenStreetMap or Google Maps, loaded only after consent
 ✅ Privacy friendly: Propstack never receives any data about your visitors
 ✅ Use AI to generate your object presentation in frontend
@@ -62,6 +63,7 @@ The Pro version removes the limits of the free version and adds everything you n
 ➕ Send contact inquiries straight into Propstack using Avada Forms, BitForm, Contact Form 7, Elementor Forms, EverestForms, FluentForms, Formidable, GravityForms, NinjaForms, SureForms or WPForms
 ➕ Six additional blocks for the block editor, for example object status
 ➕ More filters like living space, rooms or ZIP code, with live results without reloading the page and the number of hits on the button
+➕ Send valuation requests from property owners straight into Propstack
 ➕ Exposé download with optional lead capture: visitors enter their contact details, the broker receives the inquiry
 ➕ Import and display of videos, floor plans, energy certificates and other documents
 ➕ Output of your custom fields from Propstack
@@ -119,7 +121,7 @@ Every new release of this plugin is only published if it meets the following con
 
 The free version imports your objects of the types "Apartment", "House" and "Garage" and displays them on your website with filter, list view and detail view. The list view shows up to 10 objects. It is free to use, permanently.
 
-The Pro version displays your objects without any limit and adds all remaining object types such as "Plot", "Office" and "Store", projects with their units, considerably more data fields, 29 widgets (18 for objects, 11 for projects) with ready-made templates for page builders, additional blocks, contact forms that submit inquiries directly into Propstack, and personal support. The annual licence also includes up to 3 hours of setup service. You can find the current pricing on [our website](https://laolaweb.com/en/plugins/propstack-wordpress-plugin/).
+The Pro version displays your objects without any limit and adds all remaining object types such as "Plot", "Office" and "Store", projects with their units, considerably more data fields, 30 widgets (19 for objects, 11 for projects) with ready-made templates for page builders, additional blocks, contact forms that submit inquiries directly into Propstack, and personal support. The annual licence also includes up to 3 hours of setup service. You can find the current pricing on [our website](https://laolaweb.com/en/plugins/propstack-wordpress-plugin/).
 
 = How do I create an API key in Propstack? =
 
@@ -145,7 +147,7 @@ No. No iFrame is used to embed any data. Your objects are stored in your own Wor
 
 The import works regardless of which page builder you use. Creating and editing object templates inside a page builder requires the Pro version, which ships widgets and prepared templates for Avada, Avia (Enfold), Beaver Builder, Bold Builder, Breakdance, Bricks, Brizy, Divi 4, Divi 5, Elementor, Fusion Builder, GeneratePress Elements, Live Composer, Oxygen, Salient, SiteOrigin, Themify, WPBakery and Zion Builder.
 
-In the free version you design your object views with the 10 blocks of the block editor, with shortcodes and with CSS.
+In the free version you design your object views with the 11 blocks of the block editor, with shortcodes and with CSS.
 
 = Can I show projects from Propstack, e.g. new buildings with several units? =
 
@@ -186,10 +188,13 @@ For the free version, please use the [support forum](https://wordpress.org/suppo
 == Changelog ==
 
 = @@VersionNumber@@ =
-- Added hints about projects of Propstack, which are supported by Connector for Propstack Pro
-- Added search in settings
-- Moved the settings for filters and sortings to Settings > Objects
-- Fixed potential error if hook "template_include" loads with null value coming from third party plugins
-- Fixed missing crypt error handling
+- Added widget "Similar objects" as block and shortcode
+- Added support for the API key via constant "CFPROP_API_KEY" in wp-config.php
+- Added search, grouping and examples for the fields in the settings
+- Added overview of the possibilities for inquiries
+- Rearranged the settings in fewer tabs
+- Optimized uninstallation and reset for large amounts of data
+- Optimized hints about the encryption of the API key
+- Fixed some problems with lists of objects on detail pages
 
 [older changes](https://github.com/threadi/connector-for-propstack/blob/master/changelog.md)

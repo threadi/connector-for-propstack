@@ -49,6 +49,13 @@ class Archive extends Widget_Base {
 	private static ?Archive $instance = null;
 
 	/**
+	 * Number of lists, which are rendered at the moment (they could be nested).
+	 *
+	 * @var int
+	 */
+	private int $rendering = 0;
+
+	/**
 	 * Return the instance of this Singleton object.
 	 */
 	public static function get_instance(): Archive {
@@ -106,12 +113,9 @@ class Archive extends Widget_Base {
 		$query_params = apply_filters( 'cfprop_archive_query_params', $query_params, $attributes );
 
 		// add settings to use the templates.
-		$attributes['classes']          = trim( 'cfprop-objects default-max-width ' . ( isset( $attributes['classes'] ) && is_string( $attributes['classes'] ) ? $attributes['classes'] : '' ) );
-		$attributes['listing_template'] = ! empty( $attributes['listing_template'] ) && is_string( $attributes['listing_template'] ) && array_key_exists( $attributes['listing_template'], Templates::get_instance()->get_archive_templates() ) ? $attributes['listing_template'] : 'default';
-		$attributes['templates']        = ! empty( $attributes['templates'] ) ? $this->get_list_attribute( $attributes['templates'] ) : $this->get_default_templates( $attributes );
-		$attributes['query']            = ImmoObjects::get_instance()->get_objects_query( $query_params );
-		$attributes['lang']             = Languages::get_instance()->get_current_lang();
-		$attributes['sorting']          = $this->show_sorting( $attributes ) ? Sortings::get_instance()->get_output( $query_params, array( 'classes' => $this->get_sorting_classes( $attributes ) ) ) : '';
+		$attributes            = $this->prepare_attributes( $attributes );
+		$attributes['query']   = ImmoObjects::get_instance()->get_objects_query( $query_params );
+		$attributes['sorting'] = $this->show_sorting( $attributes ) ? Sortings::get_instance()->get_output( $query_params, array( 'classes' => $this->get_sorting_classes( $attributes ) ) ) : '';
 
 		// get pagination.
 		$query                    = array(
@@ -125,6 +129,76 @@ class Archive extends Widget_Base {
 			$attributes['pagination'] = '';
 		}
 
+		// get the output.
+		$content = $this->get_output( $attributes );
+
+		// return the content.
+		if ( '' === $content ) {
+			return '';
+		}
+
+		/**
+		 * Filter the output of the archive widget.
+		 *
+		 * Used by Connector for Propstack Pro, e.g. to wrap the list so it could be updated via AJAX.
+		 *
+		 * @since 3.0.0 Available since 3.0.0.
+		 * @param string              $content    The output (sorting, list and pagination).
+		 * @param array<string,mixed> $attributes The attributes of the archive widget, incl. the query ("query").
+		 */
+		return (string) apply_filters( 'cfprop_widget_archive_output', $content, $attributes );
+	}
+
+	/**
+	 * Return the output of the given objects in the design of the list, without sorting and pagination.
+	 *
+	 * The list does not depend on the request: filters, sorting and page number of the visitor are not used.
+	 * Without any objects, an empty string is returned.
+	 *
+	 * @since 4.0.0 Available since 4.0.0.
+	 * @param array<string,mixed> $query_params The parameters for "WP_Query".
+	 * @param array<string,mixed> $attributes   The attributes, like for the archive widget.
+	 *
+	 * @return string
+	 */
+	public function render_objects( array $query_params, array $attributes = array() ): string {
+		$attributes               = $this->prepare_attributes( $attributes );
+		$attributes['query']      = ImmoObjects::get_instance()->get_objects_query( $query_params );
+		$attributes['sorting']    = '';
+		$attributes['pagination'] = '';
+
+		// bail if no objects are available.
+		if ( ! $attributes['query']->have_posts() ) {
+			return '';
+		}
+
+		// return the output.
+		return $this->get_output( $attributes );
+	}
+
+	/**
+	 * Return the attributes with the settings for the templates.
+	 *
+	 * @param array<string,mixed> $attributes The attributes.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function prepare_attributes( array $attributes ): array {
+		$attributes['classes']          = trim( 'cfprop-objects default-max-width ' . ( isset( $attributes['classes'] ) && is_string( $attributes['classes'] ) ? $attributes['classes'] : '' ) );
+		$attributes['listing_template'] = ! empty( $attributes['listing_template'] ) && is_string( $attributes['listing_template'] ) && array_key_exists( $attributes['listing_template'], Templates::get_instance()->get_archive_templates() ) ? $attributes['listing_template'] : 'default';
+		$attributes['templates']        = ! empty( $attributes['templates'] ) ? $this->get_list_attribute( $attributes['templates'] ) : $this->get_default_templates( $attributes );
+		$attributes['lang']             = Languages::get_instance()->get_current_lang();
+		return $attributes;
+	}
+
+	/**
+	 * Return the output of the list with the given attributes.
+	 *
+	 * @param array<string,mixed> $attributes The attributes, incl. the query ("query"). Contains the filtered ones afterwards.
+	 *
+	 * @return string
+	 */
+	private function get_output( array &$attributes ): string {
 		/**
 		 * Filter the attributes for the archive widget.
 		 *
@@ -152,26 +226,24 @@ class Archive extends Widget_Base {
 		}
 
 		// use the template to generate the output.
-		include Templates::get_instance()->get_template( 'parts/archive.php' );
-
-		// get the content.
-		$content = ob_get_clean();
-
-		// return the content.
-		if ( ! $content ) {
-			return '';
+		++$this->rendering;
+		try {
+			include Templates::get_instance()->get_template( 'parts/archive.php' );
+		} finally {
+			--$this->rendering;
 		}
 
-		/**
-		 * Filter the output of the archive widget.
-		 *
-		 * Used by Connector for Propstack Pro, e.g. to wrap the list so it could be updated via AJAX.
-		 *
-		 * @since 3.0.0 Available since 3.0.0.
-		 * @param string              $content    The output (sorting, list and pagination).
-		 * @param array<string,mixed> $attributes The attributes of the archive widget, incl. the query ("query").
-		 */
-		return (string) apply_filters( 'cfprop_widget_archive_output', $content, $attributes );
+		// return the content.
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * Return whether a list of objects is rendered at the moment.
+	 *
+	 * @return bool
+	 */
+	public function is_rendering(): bool {
+		return $this->rendering > 0;
 	}
 
 	/**
@@ -198,7 +270,7 @@ class Archive extends Widget_Base {
 		 * Each name is used for the action "cfprop_template_<name>". The list is only used if the widget,
 		 * block or shortcode does not set its own list via the attribute "templates".
 		 *
-		 * @since 3.3.0 Available since 3.3.0.
+		 * @since 4.0.0 Available since 4.0.0.
 		 * @param array<int,string>   $templates  List of template parts in their order.
 		 * @param array<string,mixed> $attributes The attributes of the archive widget.
 		 */
@@ -236,7 +308,7 @@ class Archive extends Widget_Base {
 	 * The sorting is shown on the right side above the list. With the attribute "sorting_position"
 	 * set to "left" it is shown on the left side.
 	 *
-	 * @since 3.3.0 Available since 3.3.0.
+	 * @since 4.0.0 Available since 4.0.0.
 	 * @param array<string,mixed> $attributes The attributes of the widget.
 	 *
 	 * @return string
@@ -247,7 +319,7 @@ class Archive extends Widget_Base {
 		/**
 		 * Filter the CSS classes for the selection of the sorting above the list of objects.
 		 *
-		 * @since 3.3.0 Available since 3.3.0.
+		 * @since 4.0.0 Available since 4.0.0.
 		 * @param string              $classes    The CSS classes (separated by spaces).
 		 * @param array<string,mixed> $attributes The attributes of the archive widget.
 		 */

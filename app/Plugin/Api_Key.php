@@ -303,7 +303,7 @@ class Api_Key {
 		 * Hint: changes of the setting are announced by the hooks "add_option_propstack_connector_api_key"
 		 * and "update_option_propstack_connector_api_key" of WordPress.
 		 *
-		 * @since 3.3.0 Available since 3.3.0.
+		 * @since 4.0.0 Available since 4.0.0.
 		 */
 		do_action( 'cfprop_api_key_changed' );
 	}

@@ -10,11 +10,10 @@ namespace ConnectorForPropstack\Propstack;
 // prevent direct access.
 defined( 'ABSPATH' ) || exit;
 
-use easySettingsForWordPress\Fields\Checkbox;
-use easySettingsForWordPress\Fields\FieldTable;
-use easySettingsForWordPress\Fields\Value;
+use easySettingsForWordPress\Fields\TextInfo;
 use easySettingsForWordPress\Page;
-use ConnectorForPropstack\Plugin\Cache;
+use easySettingsForWordPress\Section;
+use easySettingsForWordPress\Setting;
 use ConnectorForPropstack\Plugin\Helper;
 use ConnectorForPropstack\Plugin\Languages;
 use ConnectorForPropstack\Plugin\Log;
@@ -79,16 +78,16 @@ class Fields {
 	private array $object_types_by_post_id = array();
 
 	/**
-	 * The example values of fields from the last import, loaded on demand.
+	 * The example values of fields from the imported objects, loaded on demand.
 	 *
-	 * @var array<string,mixed>|null
+	 * @var array<string,string>|null
 	 */
 	private ?array $examples = null;
 
 	/**
-	 * Prefix for the options which hold the example values of fields.
+	 * The amount of objects, which are used to get example values.
 	 */
-	public const EXAMPLE_OPTION_PREFIX = 'cfprop_example_';
+	private const EXAMPLE_OBJECTS = 50;
 
 	/**
 	 * Variable for the instance of this Singleton object.
@@ -129,12 +128,14 @@ class Fields {
 		// initialize the field categories.
 		FieldCategories::get_instance()->init();
 
+		// initialize the settings for the visibility of fields.
+		Field_Visibility::get_instance()->init();
+
 		// use hooks.
 		add_action( 'init', array( $this, 'add_settings' ), 20 );
 
 		// use our own hooks.
 		add_action( 'cfprop_import_object', array( $this, 'import_fields' ), 10, 4 );
-		add_action( 'cfprop_import_object_field', array( $this, 'import_example' ), 10, 2 );
 		add_action( 'cfprop_import_object_field', array( $this, 'set_post_content' ), 10, 4 );
 		add_filter( 'cfprop_import_object_field_value', array( $this, 'clean_field_value_during_import' ), 10, 2 );
 		add_action( 'cfprop_import_object_before_start', array( $this, 'reset_logged_field_errors' ) );
@@ -162,9 +163,6 @@ class Fields {
 		$fields_tab = $settings_page->add_tab( 'propstack_connector_fields', 50 );
 		$fields_tab->set_title( __( 'Fields', 'connector-for-propstack' ) );
 
-		// check if this tab is called (or the settings are loaded for the DataView, which loads all tabs at once).
-		$fields_tab_called = $fields_tab->get_name() === filter_input( INPUT_GET, 'tab', FILTER_SANITIZE_FULL_SPECIAL_CHARS ) || $this->is_settings_view_request();
-
 		// add a sub tab to show all fields from Propstack we support.
 		$all_fields_tab = $fields_tab->add_tab( 'propstack_connector_fields_all', 10 );
 		$all_fields_tab->set_title( __( 'All fields', 'connector-for-propstack' ) );
@@ -181,66 +179,9 @@ class Fields {
 		$setting->set_default( array() );
 		$setting->set_section( $all_fields_section );
 		$setting->set_show_in_rest( array( 'schema' => array( 'items' => array( 'type' => 'string' ) ) ) );
-		$field = new FieldTable( $settings_obj );
+		$field = new TextInfo( $settings_obj );
 		$field->set_title( __( 'The fields', 'connector-for-propstack' ) );
-		/* translators: %1$s: link to the Connector for Propstack Pro page */
-		$field->set_description( __( 'These are the fields we get from Propstack for your objects. They are assigned to specific object types for use on the website.', 'connector-for-propstack' ) . '<br><br><span class="cfprop-pro-hint">' . sprintf( __( 'Get more fields with support for other object types like "Stores" with <a href="%1$s" target="_blank">Connector for Propstack Pro</a>.', 'connector-for-propstack' ), Helper::get_pro_url() ) . '</span>' );
-		$field->set_columns(
-			array(
-				__( 'The field', 'connector-for-propstack' ),
-				__( 'Internal name', 'connector-for-propstack' ),
-				__( 'Example from your objects', 'connector-for-propstack' ),
-			)
-		);
-
-		// create the hidden section for all settings in this field table.
-		$hidden_section = $all_fields_tab->add_section( 'propstack_connector_fields_all_hidden', 20 );
-		$hidden_section->set_hidden( true );
-
-		// list the fields.
-		$row = 0;
-		foreach ( self::get_instance()->get_fields_as_objects() as $immo_field ) {
-			// bail if the field should not be able to configure or visible in the frontend.
-			if ( $immo_field->hide() || $immo_field->hide_in_frontend() || empty( $immo_field->get_name() ) ) {
-				continue;
-			}
-
-			// add entry as a new row.
-			$field->add_row();
-
-			// add setting.
-			$name_setting = $settings_obj->add_setting( 'propstack_connector_fields_all_' . $immo_field->get_name() . '_name' );
-			$name_setting->prevent_export( true );
-			$name_setting->set_type( 'string' );
-			$name_setting->set_section( $hidden_section );
-			$name_setting_field = new Value( $settings_obj );
-			$name_setting_field->set_value( $immo_field->get_label() );
-			$name_setting->set_field( $name_setting_field );
-			$field->add_setting( $name_setting, $row, 0 );
-
-			// add setting.
-			$name_setting = $settings_obj->add_setting( 'propstack_connector_fields_all_' . $immo_field->get_name() . '_internal_name' );
-			$name_setting->prevent_export( true );
-			$name_setting->set_type( 'string' );
-			$name_setting->set_section( $hidden_section );
-			$name_setting_field = new Value( $settings_obj );
-			$name_setting_field->set_value( '<code data-copied-label="' . esc_attr__( 'copied', 'connector-for-propstack' ) . '" title="' . esc_attr__( 'Click to copy this code in your clipboard', 'connector-for-propstack' ) . '">' . $immo_field->get_name() . '</code>' );
-			$name_setting->set_field( $name_setting_field );
-			$field->add_setting( $name_setting, $row, 1 );
-
-			// add setting.
-			$name_setting = $settings_obj->add_setting( 'propstack_connector_fields_all_' . $immo_field->get_name() . '_example' );
-			$name_setting->prevent_export( true );
-			$name_setting->set_type( 'string' );
-			$name_setting->set_section( $hidden_section );
-			$name_setting_field = new Value( $settings_obj );
-			$name_setting_field->set_value( $fields_tab_called ? $this->get_example( $immo_field->get_name() ) : '' );
-			$name_setting->set_field( $name_setting_field );
-			$field->add_setting( $name_setting, $row, 2 );
-
-			// next row.
-			++$row;
-		}
+		$field->set_callback( array( $this, 'get_list_of_all_fields' ) );
 		$setting->set_field( $field );
 
 		// get the list of object types.
@@ -255,82 +196,13 @@ class Fields {
 			$section = $object_type_fields_tab->add_section( 'propstack_connector_fields_' . $object_type->get_slug(), 10 );
 			$section->set_title( $object_type->get_label() );
 
-			// add setting.
-			$setting = $settings_obj->add_setting( 'propstack_connector_fields_' . $object_type->get_slug() );
-			$setting->set_type( 'integer' );
-			$setting->set_default( array() );
-			$setting->set_section( $section );
-			$setting->set_save_callback( array( $this, 'save_disabled_fields_cache' ) );
-			$field = new FieldTable( $settings_obj );
-			$field->set_title( __( 'Configure the fields', 'connector-for-propstack' ) );
-			$field->set_description( __( 'Set configuration for fields for your objects of this object type.', 'connector-for-propstack' ) );
-			$field->set_columns(
-				array(
-					__( 'The field', 'connector-for-propstack' ),
-					__( 'Hide in frontend', 'connector-for-propstack' ),
-					__( 'Use as object content', 'connector-for-propstack' ),
-					__( 'Example from your objects', 'connector-for-propstack' ),
-				)
-			);
-
-			// create the hidden section for all settings in this field table.
-			$hidden_section = $object_type_fields_tab->add_section( 'propstack_connector_fields_' . $object_type->get_slug() . '_hidden', ( 10 * $index ) );
-			$hidden_section->set_hidden( true );
-
-			$row = 0;
-			foreach ( $object_type->get_fields() as $immo_field ) {
-				// bail if the field should not be able to configure or visible in the frontend.
-				if ( $immo_field->hide() || $immo_field->hide_in_frontend() || $immo_field->do_not_configure() ) {
-					continue;
-				}
-
-				// add entry as a new row.
-				$field->add_row();
-
-				// add setting.
-				$name_setting = $settings_obj->add_setting( 'propstack_connector_fields_' . $object_type->get_slug() . '_' . $immo_field->get_name() . '_name' );
-				$name_setting->prevent_export( true );
-				$name_setting->set_type( 'string' );
-				$name_setting->set_section( $hidden_section );
-				$name_setting_field = new Value( $settings_obj );
-				$name_setting_field->set_value( $immo_field->get_label() );
-				$name_setting->set_field( $name_setting_field );
-				$field->add_setting( $name_setting, $row, 0 );
-
-				// add setting.
-				$disable_field_setting = $settings_obj->add_setting( 'propstack_connector_fields_' . $object_type->get_slug() . '_' . $immo_field->get_name() . '_disabled' );
-				$disable_field_setting->set_default( $object_type->is_field_default_disabled( $immo_field ) ? 1 : 0 );
-				$disable_field_setting->set_section( $hidden_section );
-				$disable_field_setting_field = new Checkbox( $settings_obj );
-				$disable_field_setting_field->set_title( $immo_field->get_label() );
-				$disable_field_setting_field->set_readonly( true );
-				$disable_field_setting->set_field( $disable_field_setting_field );
-				$field->add_setting( $disable_field_setting, $row, 1 );
-
-				// add setting.
-				$content_field_setting = $settings_obj->add_setting( 'propstack_connector_fields_' . $object_type->get_slug() . '_' . $immo_field->get_name() . '_content' );
-				$content_field_setting->set_default( $object_type->get_default_content_field()->get_name() === $immo_field->get_name() ? 1 : 0 );
-				$content_field_setting->set_section( $hidden_section );
-				$content_field_setting_field = new Checkbox( $settings_obj );
-				$content_field_setting_field->set_title( $immo_field->get_label() );
-				$content_field_setting_field->set_readonly( true );
-				$content_field_setting->set_field( $content_field_setting_field );
-				$field->add_setting( $content_field_setting, $row, 2 );
-
-				// add setting (the name must be unique per object type, the setting "…_all_…_example" is already used in the tab for all fields).
-				$name_setting = $settings_obj->add_setting( 'propstack_connector_fields_' . $object_type->get_slug() . '_' . $immo_field->get_name() . '_example' );
-				$name_setting->prevent_export( true );
-				$name_setting->set_type( 'string' );
-				$name_setting->set_section( $hidden_section );
-				$name_setting_field = new Value( $settings_obj );
-				$name_setting_field->set_value( $fields_tab_called ? $this->get_example( $immo_field->get_name() ) : '' );
-				$name_setting->set_field( $name_setting_field );
-				$field->add_setting( $name_setting, $row, 3 );
-
-				// next row.
-				++$row;
+			// add the settings.
+			$setting = $this->add_visibility_setting( Field_Visibility::DISABLED, $object_type, $section, __( 'Hide in frontend', 'connector-for-propstack' ) );
+			$field   = $setting->get_field();
+			if ( $field instanceof Fields_Table ) {
+				$field->set_description( __( 'Set configuration for fields for your objects of this object type.', 'connector-for-propstack' ) );
+				$field->set_additional_setting( $this->add_visibility_setting( Field_Visibility::CONTENT, $object_type, $section, __( 'Use as object content', 'connector-for-propstack' ) ) );
 			}
-			$setting->set_field( $field );
 		}
 
 		// add additional tabs for each taxonomie with support for fields.
@@ -348,70 +220,17 @@ class Fields {
 			$section = $object_type_fields_tab->add_section( 'propstack_connector_fields_' . $taxonomy->get_name(), 10 );
 			$section->set_title( $taxonomy->get_title() );
 
-			// add setting.
-			$setting = $settings_obj->add_setting( 'propstack_connector_fields_' . $taxonomy->get_name() );
-			$setting->set_type( 'integer' );
-			$setting->set_default( array() );
-			$setting->set_section( $section );
-			$field = new FieldTable( $settings_obj );
-			$field->set_title( __( 'Configure the fields', 'connector-for-propstack' ) );
-			$field->set_description( __( 'Set configuration for fields for this taxonomy.', 'connector-for-propstack' ) );
-			$field->set_columns(
-				array(
-					__( 'The field', 'connector-for-propstack' ),
-					__( 'Internal name', 'connector-for-propstack' ),
-					__( 'Hide in frontend', 'connector-for-propstack' ),
-				)
-			);
-
-			// create the hidden section for all settings in this field table.
-			$hidden_section = $object_type_fields_tab->add_section( 'propstack_connector_fields_' . $taxonomy->get_name() . '_hidden', ( 10 * $index ) );
-			$hidden_section->set_hidden( true );
-
-			$row = 0;
-			foreach ( $taxonomy->get_fields() as $immo_field ) {
-				// bail if the field should not be able to configure or visible in the frontend.
-				if ( $immo_field->hide() || $immo_field->hide_in_frontend() || $immo_field->do_not_configure() ) {
-					continue;
-				}
-
-				// add entry as a new row.
-				$field->add_row();
-
-				// add setting.
-				$name_setting = $settings_obj->add_setting( 'propstack_connector_fields_' . $taxonomy->get_name() . '_' . $immo_field->get_name() . '_name' );
-				$name_setting->prevent_export( true );
-				$name_setting->set_type( 'string' );
-				$name_setting->set_section( $hidden_section );
-				$name_setting_field = new Value( $settings_obj );
-				$name_setting_field->set_value( $immo_field->get_label() );
-				$name_setting->set_field( $name_setting_field );
-				$field->add_setting( $name_setting, $row, 0 );
-
-				// add setting.
-				$name_setting = $settings_obj->add_setting( 'propstack_connector_fields_' . $taxonomy->get_name() . '_' . $immo_field->get_name() . '_internal_name' );
-				$name_setting->prevent_export( true );
-				$name_setting->set_type( 'string' );
-				$name_setting->set_section( $hidden_section );
-				$name_setting_field = new Value( $settings_obj );
-				$name_setting_field->set_value( '<code data-copied-label="' . esc_attr__( 'copied', 'connector-for-propstack' ) . '" title="' . esc_attr__( 'Click to copy this code in your clipboard', 'connector-for-propstack' ) . '">' . $immo_field->get_name() . '</code>' );
-				$name_setting->set_field( $name_setting_field );
-				$field->add_setting( $name_setting, $row, 1 );
-
-				// add setting.
-				$disable_field_setting = $settings_obj->add_setting( 'propstack_connector_fields_' . $taxonomy->get_name() . '_' . $immo_field->get_name() . '_disabled' );
-				$disable_field_setting->set_default( $taxonomy->is_field_default_disabled( $immo_field ) ? 1 : 0 );
-				$disable_field_setting->set_section( $hidden_section );
-				$disable_field_setting_field = new Checkbox( $settings_obj );
-				$disable_field_setting_field->set_title( $immo_field->get_label() );
-				$disable_field_setting_field->set_readonly( true );
-				$disable_field_setting->set_field( $disable_field_setting_field );
-				$field->add_setting( $disable_field_setting, $row, 2 );
-
-				// next row.
-				++$row;
+			// add the setting.
+			$setting = $this->add_visibility_setting( Field_Visibility::DISABLED, $taxonomy, $section, __( 'Hide in frontend', 'connector-for-propstack' ) );
+			$field   = $setting->get_field();
+			if ( $field instanceof Fields_Table ) {
+				$field->set_description( __( 'Set configuration for fields for this taxonomy.', 'connector-for-propstack' ) );
 			}
-			$setting->set_field( $field );
+
+			// support older versions of Connector for Propstack Pro, which read the previous options.
+			foreach ( $taxonomy->get_fields() as $immo_field ) {
+				add_filter( 'default_option_' . Field_Visibility::get_instance()->get_previous_option_name( $immo_field, $taxonomy ), static fn( mixed $value ): int => Field_Visibility::get_instance()->get_previous_option( $value, $immo_field, $taxonomy ) );
+			}
 		}
 
 		// add a tab for the custom fields from Propstack.
@@ -423,6 +242,64 @@ class Fields {
 		$fields_pro_tab->set_url( Helper::get_pro_url() );
 		$fields_pro_tab->set_url_target( '_blank' );
 		$fields_pro_tab->set_tab_class( 'cfprop-pro-hint' );
+	}
+
+	/**
+	 * Add the setting for the fields of an object type or taxonomy.
+	 *
+	 * @param string                    $prefix  The prefix of the option (one of the constants in Field_Visibility).
+	 * @param Object_Type_Base|Taxonomy $owner   The object type or taxonomy.
+	 * @param Section                   $section The section to use.
+	 * @param string                    $title   The title.
+	 *
+	 * @return Setting
+	 */
+	private function add_visibility_setting( string $prefix, Object_Type_Base|Taxonomy $owner, Section $section, string $title ): Setting {
+		$settings_obj     = Settings::get_instance()->get_settings_obj();
+		$field_visibility = Field_Visibility::get_instance();
+
+		// add the setting.
+		$setting = $settings_obj->add_setting( $field_visibility->add_option( $prefix, $owner ) );
+		$setting->set_type( 'array' );
+		$setting->set_default( $field_visibility->get_defaults( $prefix, $owner ) );
+		$setting->set_section( $section );
+
+		// add the field, it could only be changed with Connector for Propstack Pro.
+		$field = new Fields_Table( $settings_obj );
+		$field->set_title( $title );
+		$field->set_owner( $prefix, $owner );
+		$field->set_readonly( true );
+		$setting->set_field( $field );
+
+		// return the setting.
+		return $setting;
+	}
+
+	/**
+	 * Return the HTML-code for the list of all fields in the settings.
+	 *
+	 * @return string
+	 */
+	public function get_list_of_all_fields(): string {
+		// collect the fields.
+		$fields = array();
+		foreach ( $this->get_fields_as_objects() as $immo_field ) {
+			// bail if the field should not be able to configure or visible in the frontend.
+			if ( $immo_field->hide() || $immo_field->hide_in_frontend() || empty( $immo_field->get_name() ) ) {
+				continue;
+			}
+			$fields[] = $immo_field;
+		}
+
+		// create the description.
+		$html = '<p>' . esc_html__( 'These are the fields we get from Propstack for your objects. They are assigned to specific object types for use on the website.', 'connector-for-propstack' ) . '</p>';
+		if ( Helper::show_pro_hints() ) {
+			/* translators: %1$s: link to the Connector for Propstack Pro page */
+			$html .= '<p class="cfprop-pro-hint">' . sprintf( __( 'Get more fields with support for other object types like "Stores" with <a href="%1$s" target="_blank">Connector for Propstack Pro</a>.', 'connector-for-propstack' ), esc_url( Helper::get_pro_url() ) ) . '</p>';
+		}
+
+		// return the description with the list.
+		return $html . Fields_Table::get_html( $fields );
 	}
 
 	/**
@@ -1081,13 +958,6 @@ class Fields {
 			do_action( 'cfprop_import_object_field', $field, $value, $post_id, $object_type_object, $immo_object );
 		}
 
-		// save example values of the custom fields, too (they are not part of the fields of the object type).
-		foreach ( Custom_Fields::get_instance()->get_fields() as $custom_field ) {
-			if ( isset( $values[ $custom_field->get_name() ] ) ) {
-				$this->import_example( $custom_field, $values[ $custom_field->get_name() ] );
-			}
-		}
-
 		/**
 		 * Run additional tasks for fields on an object during the import of them.
 		 *
@@ -1334,84 +1204,99 @@ class Fields {
 	}
 
 	/**
-	 * Save an example value for any field during the import of objects.
-	 *
-	 * @param Field_Base $field The field object.
-	 * @param mixed      $value The value.
-	 *
-	 * @return void
-	 */
-	public function import_example( Field_Base $field, mixed $value ): void {
-		// bail if fields name is empty.
-		if ( empty( $field->get_name() ) ) {
-			return;
-		}
-
-		// bail if an example for this field has already been saved during this request.
-		static $saved = array();
-		if ( isset( $saved[ $field->get_name() ] ) ) {
-			return;
-		}
-
-		// bail if no value is given (another object may deliver one).
-		if ( empty( $value ) ) {
-			return;
-		}
-
-		// mark the example for this field as saved.
-		$saved[ $field->get_name() ] = true;
-
-		// save it in its own option (not in the cache, which is cleared after each import).
-		update_option( self::EXAMPLE_OPTION_PREFIX . $field->get_name() . '_' . Languages::get_instance()->get_current_lang(), $this->format_field( $field, $value, false ), false );
-	}
-
-	/**
-	 * Return the example value of a field from the last import.
-	 *
-	 * All examples of the actual language are loaded with a single query on the first call.
+	 * Return an example value of a field from the imported objects.
 	 *
 	 * @param string $field_name The name of the field.
 	 *
 	 * @return string
 	 */
 	public function get_example( string $field_name ): string {
-		// load all examples of the actual language.
+		// load all examples on the first call.
 		if ( null === $this->examples ) {
-			global $wpdb;
-
-			$this->examples = array();
-			$suffix         = '_' . Languages::get_instance()->get_current_lang();
-			$results        = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-				$wpdb->prepare(
-					'SELECT option_name, option_value FROM ' . $wpdb->options . ' WHERE option_name LIKE %s',
-					$wpdb->esc_like( self::EXAMPLE_OPTION_PREFIX ) . '%' . $wpdb->esc_like( $suffix )
-				),
-				ARRAY_A
-			);
-			foreach ( (array) $results as $result ) {
-				$name                    = substr( (string) $result['option_name'], strlen( self::EXAMPLE_OPTION_PREFIX ), -strlen( $suffix ) );
-				$this->examples[ $name ] = maybe_unserialize( $result['option_value'] );
-			}
+			$this->examples = $this->load_examples();
 		}
 
-		// return the example, if it is a string.
-		return isset( $this->examples[ $field_name ] ) && is_scalar( $this->examples[ $field_name ] ) ? (string) $this->examples[ $field_name ] : '';
+		// return the example.
+		return $this->examples[ $field_name ] ?? '';
 	}
 
 	/**
-	 * Return whether the actual request loads the plugin settings for its own settings page or the DataView.
+	 * Load the example values from the objects in the actual language, which have been changed last.
 	 *
-	 * @return bool
+	 * The first object with a value for a field is used as its example.
+	 *
+	 * @return array<string,string>
 	 */
-	private function is_settings_view_request(): bool {
-		// the settings page in backend.
-		if ( is_admin() && 'connector-for-propstack' === filter_input( INPUT_GET, 'page', FILTER_SANITIZE_FULL_SPECIAL_CHARS ) ) {
-			return true;
+	private function load_examples(): array {
+		global $wpdb;
+
+		// get the objects.
+		$post_ids = get_posts(
+			array(
+				'post_type'      => PostTypes\ImmoObject::get_instance()->get_name(),
+				'post_status'    => 'publish',
+				'posts_per_page' => self::EXAMPLE_OBJECTS,
+				'orderby'        => 'modified',
+				'order'          => 'DESC',
+				'fields'         => 'ids',
+				'no_found_rows'  => true,
+				'meta_key'       => 'language_code', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+				'meta_value'     => Languages::get_instance()->get_current_lang(), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+			)
+		);
+
+		// get the fields.
+		$fields = array();
+		foreach ( $this->get_fields_as_objects() as $field ) {
+			if ( ! $field->hide() && ! $field->hide_in_frontend() && '' !== $field->get_name() ) {
+				$fields[ $field->get_name() ] = $field;
+			}
 		}
 
-		// the REST request of the DataView to load its configuration.
-		$request_uri = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
-		return str_contains( $request_uri, 'dataview-config' );
+		// bail if there is nothing to load.
+		if ( empty( $post_ids ) || empty( $fields ) ) {
+			return array();
+		}
+
+		// load only the values of these fields, not all meta data of the objects (the API response is very large).
+		$field_names = array_map( 'strval', array_keys( $fields ) );
+		$results     = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->prepare(
+				'SELECT post_id, meta_key, meta_value FROM ' . $wpdb->postmeta . ' WHERE post_id IN (' . implode( ',', array_fill( 0, count( $post_ids ), '%d' ) ) . ') AND meta_key IN (' . implode( ',', array_fill( 0, count( $field_names ), '%s' ) ) . ") AND meta_value != ''", // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+				array_merge( $post_ids, $field_names )
+			),
+			ARRAY_A
+		);
+		$values      = array();
+		foreach ( (array) $results as $result ) {
+			$values[ (int) $result['post_id'] ][ $result['meta_key'] ] = $result['meta_value']; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+		}
+
+		// use the first value for each field.
+		$examples = array();
+		foreach ( $post_ids as $post_id ) {
+			foreach ( $values[ $post_id ] ?? array() as $field_name => $value ) {
+				// bail if an example for this field already exists.
+				if ( isset( $examples[ $field_name ] ) || ! isset( $fields[ $field_name ] ) ) {
+					continue;
+				}
+
+				// bail if the value is empty (another object may have one).
+				$value = maybe_unserialize( $value );
+				if ( empty( $value ) ) {
+					continue;
+				}
+
+				// format it like in the frontend.
+				$example = $this->format_field( $fields[ $field_name ], $value, false );
+				if ( is_scalar( $example ) && '' !== (string) $example ) {
+					$examples[ $field_name ] = (string) $example;
+				}
+			}
+		}
+
+		// return the resulting list.
+		return $examples;
 	}
 
 	/**
@@ -1426,7 +1311,7 @@ class Fields {
 	 */
 	public function set_post_content( Field_Base $field, mixed $value, int $post_id, Object_Type_Base $object_type_object ): void {
 		// bail if setting has not been enabled for this object type on this field.
-		if ( 1 !== absint( get_option( 'propstack_connector_fields_' . $object_type_object->get_slug() . '_' . $field->get_name() . '_content' ) ) ) {
+		if ( ! Field_Visibility::get_instance()->is_content( $field, $object_type_object ) ) {
 			return;
 		}
 
@@ -1530,16 +1415,7 @@ class Fields {
 	 * @return bool
 	 */
 	public function is_field_disabled_for_object_type( Field_Base $field, Object_Type_Base $object_type ): bool {
-		// fields which could not be configured are never disabled.
-		if ( $field->do_not_configure() ) {
-			return false;
-		}
-
-		// get the setting with the object type specific default.
-		$value = get_option( 'propstack_connector_fields_' . $object_type->get_slug() . '_' . $field->get_name() . '_disabled', $object_type->is_field_default_disabled( $field ) ? 1 : 0 );
-
-		// return the result.
-		return 1 === absint( is_scalar( $value ) ? $value : 0 );
+		return Field_Visibility::get_instance()->is_disabled( $field, $object_type );
 	}
 
 	/**
@@ -1649,30 +1525,6 @@ class Fields {
 		 * @noinspection PhpConditionAlreadyCheckedInspection
 		 */
 		return (bool) apply_filters( 'cfprop_show_field_in_frontend', $show_field, $field, $immo_object );
-	}
-
-	/**
-	 * Save all disabled fields in the cache.
-	 *
-	 * @return void
-	 */
-	public function save_disabled_fields_cache(): void {
-		$cache = array();
-		foreach ( ObjectType::get_instance()->get_object_types_as_objects() as $object_type ) {
-			foreach ( $object_type->get_fields() as $immo_field ) {
-				// bail if the field should not be able to configure or visible in the frontend.
-				if ( $immo_field->hide() || $immo_field->hide_in_frontend() || $immo_field->do_not_configure() ) {
-					continue;
-				}
-
-				// bail if this field is not disabled.
-				if ( 1 !== absint( get_option( 'propstack_connector_fields_' . $object_type->get_slug() . '_' . $immo_field->get_name() . '_disabled' ) ) ) {
-					continue;
-				}
-				$cache[] = $immo_field->get_name();
-			}
-		}
-		Cache::set( 'disabled_fields', $cache );
 	}
 
 	/**

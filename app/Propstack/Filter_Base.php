@@ -111,8 +111,8 @@ class Filter_Base {
 	 * @return bool
 	 */
 	protected function is_hidden(): bool {
-		// bail if this filter is hidden.
-		if ( ! is_admin() && ! empty( $this->get_field()->get_name() ) && 1 === absint( get_option( 'propstack_connector_filters_' . $this->get_field()->get_name() . '_hidden' ) ) ) {
+		// bail if this filter is hidden (but not while its settings are added, e.g. to save them via REST API).
+		if ( ! is_admin() && ! Filters::get_instance()->is_adding_settings() && ! empty( $this->get_field()->get_name() ) && 1 === absint( get_option( 'propstack_connector_filters_' . $this->get_field()->get_name() . '_hidden' ) ) ) {
 			return true;
 		}
 

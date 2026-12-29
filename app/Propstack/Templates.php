@@ -289,8 +289,8 @@ class Templates {
 			return;
 		}
 
-		// show another thumbnail output in the single page.
-		if ( is_singular( PostTypes\ImmoObject::get_instance()->get_name() ) ) {
+		// show another thumbnail output in the single page, but not for the objects in a list on this page.
+		if ( is_singular( PostTypes\ImmoObject::get_instance()->get_name() ) && ! Widgets\Archive::get_instance()->is_rendering() ) {
 			// get the object type for this object.
 			$object_type_term = wp_get_object_terms( $immo_object->get_id(), ObjectType::get_instance()->get_name() );
 			$object_type      = '';
@@ -422,7 +422,7 @@ class Templates {
 			}
 
 			// bail if the field should not be shown.
-			if ( 1 === absint( get_option( 'propstack_connector_fields_' . Broker::get_instance()->get_name() . '_' . $field->get_name() . '_disabled' ) ) ) {
+			if ( Field_Visibility::get_instance()->is_disabled( $field, Broker::get_instance() ) ) {
 				continue;
 			}
 
@@ -1026,7 +1026,7 @@ class Templates {
 		}
 
 		// bail if the field is disabled.
-		if ( 1 === absint( get_option( 'propstack_connector_fields_' . Broker::get_instance()->get_name() . '_' . $field->get_name() . '_disabled' ) ) ) {
+		if ( Field_Visibility::get_instance()->is_disabled( $field, Broker::get_instance() ) ) {
 			return '';
 		}
 

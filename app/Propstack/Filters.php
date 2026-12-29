@@ -25,6 +25,13 @@ use ConnectorForPropstack\Plugin\Settings;
 class Filters {
 
 	/**
+	 * Marker whether the settings of the filters are added right now.
+	 *
+	 * @var bool
+	 */
+	private bool $adding_settings = false;
+
+	/**
 	 * Variable for the instance of this Singleton object.
 	 *
 	 * @var ?Filters
@@ -139,6 +146,9 @@ class Filters {
 		$hidden_section = $filter_tab->add_section( 'propstack_connector_filters_hidden', 20 );
 		$hidden_section->set_hidden( true );
 
+		// mark that the settings are added, so also filters which are hidden by their setting are listed.
+		$this->adding_settings = true;
+
 		// list the fields.
 		$row = 0;
 		foreach ( $this->get_filters_as_objects() as $filter_obj ) {
@@ -193,6 +203,7 @@ class Filters {
 				++$row;
 			}
 		}
+		$this->adding_settings = false;
 		$setting->set_field( $field );
 
 		// add the section in this tab.
@@ -542,6 +553,17 @@ class Filters {
 	}
 
 	/**
+	 * Return whether the settings of the filters are added right now.
+	 *
+	 * Filters which are hidden by their setting must be listed there, otherwise they could not be shown again.
+	 *
+	 * @return bool
+	 */
+	public function is_adding_settings(): bool {
+		return $this->adding_settings;
+	}
+
+	/**
 	 * Return true if the filter tab is called.
 	 *
 	 * @param bool $hidden True if the filter should be is hidden.
@@ -557,6 +579,16 @@ class Filters {
 		// show it if the activation is running to load all settings.
 		if ( defined( 'CFPROP_ACTIVATION_RUNNING' ) ) {
 			return false;
+		}
+
+		// show it if the settings of the filters are saved, as they would not be registered otherwise.
+		if ( 'propstack_connector_filters' === filter_input( INPUT_POST, 'option_page', FILTER_SANITIZE_FULL_SPECIAL_CHARS ) ) {
+			return $hidden;
+		}
+
+		// show it on each tab of our settings page in the view "DataView", as it loads all tabs at once.
+		if ( 'connector-for-propstack' === filter_input( INPUT_GET, 'page', FILTER_SANITIZE_FULL_SPECIAL_CHARS ) && 'dataview' === get_option( 'propstack_connector_setting_view', 'classic' ) ) {
+			return $hidden;
 		}
 
 		// get the tab and the sub-tab from the request.

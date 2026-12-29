@@ -55,7 +55,8 @@
 	max-width: 1200px !important;
 }
 
-.type-cfprop_object {
+/* not for the wrapper of a whole template from Elementor, which gets the same class on the page of an object. */
+.type-cfprop_object:not(:where(.elementor)) {
 	background-color: #fafafa;
 	margin-top: 1em;
 	padding-bottom: 1em;

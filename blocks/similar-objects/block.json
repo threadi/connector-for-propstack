@@ -1,0 +1,41 @@
+{
+	"$schema": "https://json.schemastore.org/block.json",
+	"apiVersion": 3,
+	"name": "connector-for-propstack/similar-objects",
+	"title": "Similar objects",
+	"category": "connector-for-propstack",
+	"description": "Shows up to 3 objects, which are similar to the actual object, in the design of the list of objects.",
+	"keywords": ["Propstack"],
+	"supports": {
+		"color": {
+			"gradients": true,
+			"link": true
+		},
+		"html": false,
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"typography": {
+			"fontSize": true,
+			"lineHeight": true
+		},
+		"__experimentalBorder": true
+	},
+	"textdomain": "connector-for-propstack",
+	"editorScript": "file:build/index.js",
+	"attributes": {
+		"blockId": {
+			"type": "string"
+		},
+		"preview": {
+			"type": "boolean",
+			"default": false
+		}
+	},
+	"example": {
+		"attributes": {
+			"preview": true
+		}
+	}
+}

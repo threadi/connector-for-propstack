@@ -177,7 +177,7 @@ class Settings {
 	/**
 	 * Forward requests of tabs, which have been moved to another place in the settings, to their new place.
 	 *
-	 * E.g. the filters and the sortings are sub-tabs since 3.2.0 and the maps since 3.3.0, older links still work.
+	 * E.g. the filters and the sortings are sub-tabs since 3.2.0 and the maps since 4.0.0, older links still work.
 	 *
 	 * @return void
 	 */
@@ -719,8 +719,8 @@ class Settings {
 		$additional_settings_tab = $advanced_tab->add_tab( 'propstack_connector_advanced_settings', 40 );
 		$additional_settings_tab->set_title( __( 'Miscellaneous', 'connector-for-propstack' ) );
 
-		// add a section.
-		$advanced_section = $additional_settings_tab->add_section( 'propstack_connector_advanced', 10 );
+		// add a section: the most used one, so it is the first in the general settings (sections are shown in the order they are added).
+		$advanced_section = $additional_plugin_settings_tab->add_section( 'propstack_connector_advanced', 5 );
 		$advanced_section->set_title( __( 'Advanced settings', 'connector-for-propstack' ) );
 
 		// add setting.
@@ -773,7 +773,7 @@ class Settings {
 		$setting = $this->get_settings_obj()->add_setting( 'propstack_connector_setting_view' );
 		$setting->set_section( $advanced_section );
 		$setting->set_type( 'string' );
-		$setting->set_default( 'classic' );
+		$setting->set_default( 'dataview' );
 		$field = new Select( $this->get_settings_obj() );
 		$field->set_title( __( 'Settings view', 'connector-for-propstack' ) );
 		$field->set_description( __( 'Choose the view for the settings of this plugin. DataView is only available for WordPress 7 or newer and should be considered as beta.', 'connector-for-propstack' ) );

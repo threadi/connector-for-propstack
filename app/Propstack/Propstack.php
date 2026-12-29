@@ -97,6 +97,9 @@ class Propstack {
 		// initialize the templates.
 		Templates::get_instance()->init();
 
+		// initialize the search for similar objects.
+		Similar_Objects::get_instance()->init();
+
 		// initialize the widgets.
 		Widgets::get_instance()->init();
 

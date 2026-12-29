@@ -86,7 +86,60 @@ body.settings_page_connector-for-propstack {
 	}
 }
 
-.propstack_connector_fields_all table { width: 100% }
+/* list of fields in the settings */
+.cfprop-fields {
+	max-width: 1200px;
+}
+.cfprop-fields-toolbar {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 12px 0;
+}
+.cfprop-fields-group {
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	margin: 0 0 8px;
+}
+.cfprop-fields-group > summary {
+	cursor: pointer;
+	font-weight: 600;
+	padding: 10px 12px;
+}
+.cfprop-fields-count {
+	font-weight: 400;
+}
+.cfprop-fields-group > table.widefat {
+	border: 0;
+	border-top: 1px solid #c3c4c7;
+	table-layout: fixed;
+}
+.cfprop-fields-group > table.widefat th, .cfprop-fields-group > table.widefat td {
+	overflow-wrap: anywhere;
+	padding: 8px 12px;
+	width: auto;
+}
+body.settings_page_connector-for-propstack .cfprop-fields-group > table.widefat > tbody > tr {
+	background-color: #fff;
+}
+body.settings_page_connector-for-propstack .cfprop-fields-group > table.widefat > tbody > tr:nth-child(odd) {
+	background-color: #f6f7f7;
+}
+[class*="esfw-field--cfprop_"] .cfprop-fields-toolbar {
+	background: #fff;
+	margin-top: 0;
+	padding: 8px 0;
+	position: sticky;
+	top: 32px;
+	z-index: 1;
+}
+.cfprop-fields [hidden], [class*="esfw-field--cfprop_"] [hidden] {
+	display: none !important;
+}
+tr[class^="cfprop_content_fields_"] {
+	display: none;
+}
 
 .propstack-lightbox img {
 	width: 100%;
@@ -321,4 +374,11 @@ body.post-type-cfprop_object, .etfw-transient, body.settings_page_connector-for-
 	100% {
 		box-shadow: 0 0 0 3px transparent;
 	}
+}
+
+/* the page for inquiries in the menu of the objects. */
+.cfprop-inquiries .card {
+	max-width: 760px;
+
+	ul { list-style: disc; margin-left: 1.5em; }
 }

@@ -89,7 +89,7 @@ tasks:
     desc: Generate the documentation of the hooks in doc/hooks.md
     deps: [composer-install]
     cmds:
-      - cmd: vendor/bin/wp-documentor parse app --format=markdown --output=doc/hooks.md --prefix=cfprop_ --exclude=Support.php --exclude=Transients.php
+      - cmd: vendor/bin/wp-documentor parse app --format=markdown --output=doc/hooks.md --prefix=cfprop_ --exclude=Support.php --exclude=Transients.php --exclude=Dependencies
         ignore_error: true
 
   phpstan:
