@@ -200,6 +200,67 @@ class Api_Key {
 	}
 
 	/**
+	 * Return the permissions an API key needs for this plugin, in the format "controller#action" of Propstack.
+	 *
+	 * Hint: Propstack rejects the complete setup link if it contains a single unknown permission. Only use names
+	 * from the catalogs of Propstack. The API returns the names an API key has via GET /v2/rights.
+	 *
+	 * @source https://docs.propstack.de/reference/api-key-setup-link
+	 *
+	 * @return array<int,string>
+	 */
+	public function get_required_permissions(): array {
+		// get the used API version.
+		$api_version = 'v2' === get_option( 'propstack_connector_api_version' ) ? 'v2' : 'v1';
+
+		// these are necessary for both versions, as each API key is checked by requesting the statuses via API v1.
+		$permissions = array( 'units#index', 'property_statuses#index' );
+
+		// add the permissions for API v2.
+		if ( 'v2' === $api_version ) {
+			$permissions = array_merge( $permissions, array( 'v2_properties#index', 'v2_properties_options#index', 'v2_property_statuses#index', 'v2_brokers#index' ) );
+		}
+
+		/**
+		 * Filter the permissions, which are requested for a new API key via the setup link of Propstack.
+		 *
+		 * Format of each entry: "controller#action". Propstack rejects the complete link if one of them is unknown.
+		 *
+		 * @since 4.0.0 Available since 4.0.0.
+		 * @param array<int,string> $permissions The permissions.
+		 * @param string            $api_version The used API version ("v1" or "v2").
+		 */
+		$permissions = (array) apply_filters( 'cfprop_api_key_permissions', $permissions, $api_version );
+
+		// remove entries Propstack does not accept, incl. the not allowed "all" and "controller#all".
+		$permissions = array_filter( $permissions, static fn( mixed $permission ): bool => is_string( $permission ) && 1 === preg_match( '/^[a-z0-9_]+#(?!all$)[a-z0-9_]+$/', $permission ) ); // @phpstan-ignore function.alreadyNarrowedType
+
+		// return each permission only once.
+		return array_values( array_unique( $permissions ) );
+	}
+
+	/**
+	 * Return the link which opens the dialog to create an API key in Propstack, with all necessary permissions preselected.
+	 *
+	 * The user has to save the dialog in Propstack and to copy the API key, Propstack does not send it back. The
+	 * link always creates a new API key, it does not change an existing one.
+	 *
+	 * @return string
+	 */
+	public function get_setup_link(): string {
+		// the name helps the user to recognize the API key in the list in Propstack.
+		$host = wp_parse_url( home_url(), PHP_URL_HOST );
+		$name = 'Connector for Propstack' . ( is_string( $host ) ? ' (' . $host . ')' : '' );
+
+		// create the URL by hand, as the parameter "permission" is used multiple times.
+		$url = Helper::get_propstack_api_page_url() . '?create=1&name=' . rawurlencode( $name );
+		foreach ( $this->get_required_permissions() as $permission ) {
+			$url .= '&permission=' . rawurlencode( $permission );
+		}
+		return $url;
+	}
+
+	/**
 	 * Return the API key which is stored in the setting, regardless of the constant.
 	 *
 	 * @return string

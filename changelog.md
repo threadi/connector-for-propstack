@@ -5,6 +5,7 @@
 ### Added
 
 - Added widget "Similar objects" as block and shortcode for the detail view of objects
+- Added choice in setup to create the API key in Propstack with all required permissions preselected
 - Added support for the API key via constant "CFPROP_API_KEY" in wp-config.php
 - Added menu item "Inquiries" with an overview of the possibilities for inquiries
 - Added search, grouping and examples for the fields in the settings

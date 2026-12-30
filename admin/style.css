@@ -382,3 +382,12 @@ body.post-type-cfprop_object, .etfw-transient, body.settings_page_connector-for-
 
 	ul { list-style: disc; margin-left: 1.5em; }
 }
+
+/* the tasks to create the API key in the setup. */
+.cfprop-setup-tasks {
+	margin: 0 0 1.5em;
+
+	li { display: flex; gap: 8px; margin-bottom: 12px; }
+	.dashicons { color: #3858e9; flex-shrink: 0; }
+	.button { margin-top: 8px; }
+}

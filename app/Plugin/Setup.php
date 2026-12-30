@@ -25,6 +25,13 @@ use WP_Error;
  */
 class Setup {
 	/**
+	 * The name of the option for the chosen way to get the API key during the setup.
+	 *
+	 * Values: "existing" (the user has an API key) or "auto" (Propstack creates one with our permissions).
+	 */
+	public const MODE_OPTION = 'cfprop_setup_mode';
+
+	/**
 	 * Collect the errors.
 	 *
 	 * @var array<int,WP_Error>
@@ -105,6 +112,18 @@ class Setup {
 
 		// only load setup if it is not completed.
 		if ( ! $this->is_completed() ) {
+			// register the choice of the first step, the setup saves it via REST API.
+			register_setting(
+				$this->get_setup_name() . '-setup',
+				self::MODE_OPTION,
+				array(
+					'type'              => 'string',
+					'default'           => '',
+					'show_in_rest'      => true,
+					'sanitize_callback' => array( $this, 'sanitize_mode' ),
+				)
+			);
+
 			// initialize the setup object.
 			$setup_obj = \easySetupForWordPress\Setup::get_instance();
 			$setup_obj->init();
@@ -286,7 +305,7 @@ class Setup {
 	 *
 	 * Here we define which steps and texts are used by easy-setup-for-wordpress.
 	 *
-	 * @return array<string,array<int,mixed>|string>
+	 * @return array<string,array<int,mixed>|bool|string>
 	 */
 	private function get_config(): array {
 		// get setup.
@@ -297,6 +316,8 @@ class Setup {
 			'name'                  => $this->get_setup_name(),
 			'title'                 => Helper::get_plugin_name() . ' ' . __( 'Setup', 'connector-for-propstack' ),
 			'steps'                 => $setup,
+			// load the steps again after each step, as the second one depends on the choice in the first one.
+			'update_fields'         => true,
 			'back_button_label'     => __( 'Back', 'connector-for-propstack' ) . '<span class="dashicons dashicons-undo"></span>',
 			'continue_button_label' => __( 'Continue', 'connector-for-propstack' ) . '<span class="dashicons dashicons-controls-play"></span>',
 			'finish_button_label'   => __( 'Completed', 'connector-for-propstack' ) . '<span class="dashicons dashicons-saved"></span>',
@@ -309,7 +330,7 @@ class Setup {
 		 * Filter the setup configuration.
 		 *
 		 * @since 1.0.0 Available since 1.0.0.
-		 * @param array<string,array<int,mixed>|string> $config List of configuration for the setup.
+		 * @param array<string,array<int,mixed>|bool|string> $config List of configuration for the setup.
 		 */
 		return apply_filters( 'cfprop_setup_config', $config );
 	}
@@ -361,30 +382,104 @@ class Setup {
 			return;
 		}
 
+		// define the field for the API key.
+		$api_key_field = array(
+			'type'                => 'TextControl',
+			'label'               => $api_token_field->get_title(),
+			'help'                => $api_token_field->get_description(),
+			'placeholder'         => $api_token_field->get_placeholder(),
+			'required'            => true,
+			'validation_callback' => 'ConnectorForPropstack\Propstack\Propstack::rest_validate_key',
+		);
+
+		// define the hint for help.
+		$help = array(
+			'type' => 'Text',
+			/* translators: %1$s will be replaced by our support-forum-URL. */
+			'text' => '<p><span class="dashicons dashicons-editor-help"></span> ' . sprintf( __( '<strong>Need help?</strong> Ask in <a href="%1$s" target="_blank">our forum (opens new window)</a>.', 'connector-for-propstack' ), esc_url( Helper::get_plugin_support_url() ) ) . '</p>',
+		);
+
+		// define the step for the API key, depending on the choice in the first step.
+		$api_key_step = array(
+			$api_token->get_name() => $api_key_field,
+			'help'                 => $help,
+		);
+		if ( 'auto' === get_option( self::MODE_OPTION ) ) {
+			// the explanation is shown above the field.
+			$api_key_field['help'] = '';
+			$api_key_step          = array(
+				'cfprop_setup_link'    => array(
+					'type' => 'Text',
+					'text' => $this->get_setup_link_text(),
+				),
+				$api_token->get_name() => $api_key_field,
+				'help'                 => $help,
+			);
+		}
+
 		// define setup.
 		$this->setup = array(
 			1 => array(
-				$api_token->get_name() => array(
-					'type'                => 'TextControl',
-					'label'               => $api_token_field->get_title(),
-					'help'                => $api_token_field->get_description(),
-					'placeholder'         => $api_token_field->get_placeholder(),
-					'required'            => true,
-					'validation_callback' => 'ConnectorForPropstack\Propstack\Propstack::rest_validate_key',
+				self::MODE_OPTION => array(
+					'type'    => 'CardControl',
+					'label'   => __( 'How do you want to connect your website with Propstack?', 'connector-for-propstack' ),
+					'help'    => '',
+					'options' => array(
+						array(
+							'value'       => 'existing',
+							'label'       => __( 'API key available', 'connector-for-propstack' ),
+							'description' => __( 'You already have an API key or create it yourself in Propstack. You have to set the required permissions for it there yourself.', 'connector-for-propstack' ),
+							'icon'        => '<span class="dashicons dashicons-admin-network"></span>',
+						),
+						array(
+							'value'       => 'auto',
+							'label'       => __( 'Configure automatically', 'connector-for-propstack' ),
+							'description' => __( 'We open Propstack with all required permissions already selected. You only have to save there and copy the new API key.', 'connector-for-propstack' ),
+							'icon'        => '<span class="dashicons dashicons-admin-links"></span>',
+						),
+					),
 				),
-				'help'                 => array(
-					'type' => 'Text',
-					/* translators: %1$s will be replaced by our support-forum-URL. */
-					'text' => '<p><span class="dashicons dashicons-editor-help"></span> ' . sprintf( __( '<strong>Need help?</strong> Ask in <a href="%1$s" target="_blank">our forum (opens new window)</a>.', 'connector-for-propstack' ), esc_url( Helper::get_plugin_support_url() ) ) . '</p>',
-				),
+				'help'            => $help,
 			),
-			2 => array(
+			2 => $api_key_step,
+			3 => array(
 				'runSetup' => array(
 					'type'  => 'ProgressBar',
 					'label' => __( 'Setup preparing your object data', 'connector-for-propstack' ),
 				),
 			),
 		);
+	}
+
+	/**
+	 * Return the explanation how to create the API key via the setup link of Propstack.
+	 *
+	 * @return string
+	 */
+	private function get_setup_link_text(): string {
+		// the button belongs to the first task, so the user does not have to search for it.
+		$button = '<a href="' . esc_url( Api_Key::get_instance()->get_setup_link() ) . '" class="button button-primary" target="_blank" rel="noopener">' . __( 'Open Propstack (opens new window)', 'connector-for-propstack' ) . '</a>';
+
+		// define the tasks.
+		$tasks = array(
+			__( 'Click on the following button to log in to Propstack.', 'connector-for-propstack' ) . '<br>' . $button,
+			__( 'Save the API key there. The required permissions are already selected.', 'connector-for-propstack' ),
+			__( 'Copy the new API key and enter it here.', 'connector-for-propstack' ),
+		);
+
+		// return them as list with an icon for each task.
+		return '<ul class="cfprop-setup-tasks"><li><span class="dashicons dashicons-marker"></span><div>' . implode( '</div></li><li><span class="dashicons dashicons-marker"></span><div>', $tasks ) . '</div></li></ul>';
+	}
+
+	/**
+	 * Return only allowed values for the chosen way to get the API key.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return string
+	 */
+	public function sanitize_mode( mixed $value ): string {
+		return is_string( $value ) && in_array( $value, array( 'existing', 'auto' ), true ) ? $value : '';
 	}
 
 	/**
@@ -558,6 +653,9 @@ class Setup {
 		if ( ! Helper::is_rest_request() ) {
 			return;
 		}
+
+		// the choice of the first step is not needed anymore.
+		delete_option( self::MODE_OPTION );
 
 		/**
 		 * Run additional tasks if the setup is marked as completed.
