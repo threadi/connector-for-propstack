@@ -4,6 +4,7 @@
 
 ### Added
 
+- Added automatic configuration of the API key in the setup
 - Added widget "Similar objects" as block and shortcode for the detail view of objects
 - Added choice in setup to create the API key in Propstack with all required permissions preselected
 - Added support for the API key via constant "CFPROP_API_KEY" in wp-config.php
