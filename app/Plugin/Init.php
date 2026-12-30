@@ -58,6 +58,9 @@ class Init {
 		// initialize the API key via constant (before the settings, as they use it).
 		Api_Key::get_instance()->init();
 
+		// initialize the check of the permissions of the API key.
+		Api_Key_Permissions::get_instance()->init();
+
 		// initialize the settings.
 		Settings::get_instance()->init();
 

@@ -53,6 +53,13 @@ class Setup {
 	private int $object_count = 0;
 
 	/**
+	 * The time the import during the setup has been started.
+	 *
+	 * @var int
+	 */
+	private int $import_start = 0;
+
+	/**
 	 * Instance of this object.
 
 	/**
@@ -517,6 +524,9 @@ class Setup {
 			return;
 		}
 
+		// remember the start to use only the results of this import.
+		$this->import_start = time();
+
 		// get the amount of objects to import during setup.
 		$limit = $this->get_import_limit();
 
@@ -594,6 +604,16 @@ class Setup {
 		// the hint to the intro, shown after the setup is completed.
 		$intro_hint = __( '<strong>Click "Completed"</strong> for a quick tour of how to showcase your objects on your website.', 'connector-for-propstack' );
 
+		// get the objects, which have been delivered but not imported by this setup.
+		$prevented         = ImmoObjects::get_instance()->get_prevented_objects();
+		$prevented_count   = $this->import_start > 0 && $prevented['run_id'] >= $this->import_start ? count( array_unique( array_column( $prevented['objects'], 'id' ) ) ) : 0;
+		$prevented_summary = $prevented_count > 0 ? ImmoObjects::get_instance()->get_prevented_summary() : '';
+		$prevented_text    = '';
+		if ( $prevented_count > 0 ) {
+			/* translators: %1$d will be replaced by the amount of objects. */
+			$prevented_text = '<br><br>' . sprintf( _n( '%1$d further object does not meet the requirements for the import.', '%1$d further objects do not meet the requirements for the import.', $prevented_count, 'connector-for-propstack' ), $prevented_count ) . $prevented_summary . \ConnectorForPropstack\Propstack\KnowledgeCenter::get_instance()->get_link( 'object_not_imported' );
+		}
+
 		// prepare the completed text.
 		if ( ! empty( $this->import_errors ) ) {
 			$completed_text = '<strong>' . __( 'Setup has been run, but the import reported problems.', 'connector-for-propstack' ) . '</strong>';
@@ -606,10 +626,19 @@ class Setup {
 			foreach ( array_unique( $messages ) as $message ) {
 				$completed_text .= '<br>' . $message;
 			}
+		} elseif ( 0 === $this->object_count && ImmoObjects::get_instance()->has_objects() ) {
+			// the objects have been imported before, so nothing has been imported by the setup.
+			$completed_text  = '<strong>' . __( 'Setup has been run.', 'connector-for-propstack' ) . '</strong> ' . __( 'Your objects from Propstack have been imported.', 'connector-for-propstack' );
+			$completed_text .= '<br><br>' . $intro_hint;
+		} elseif ( 0 === $this->object_count && $prevented_count > 0 ) {
+			$completed_text = '<strong>' . __( 'Setup has been run, but no objects have been imported.', 'connector-for-propstack' ) . '</strong> ';
+			/* translators: %1$d will be replaced by the amount of objects. */
+			$completed_text .= sprintf( _n( 'Propstack has delivered %1$d object, but it does not meet the requirements for the import.', 'Propstack has delivered %1$d objects, but none of them meets the requirements for the import.', $prevented_count, 'connector-for-propstack' ), $prevented_count );
+			$completed_text .= $prevented_summary . \ConnectorForPropstack\Propstack\KnowledgeCenter::get_instance()->get_link( 'object_not_imported' );
 		} elseif ( 0 === $this->object_count ) {
 			$completed_text = '<strong>' . __( 'Setup has been run, but no objects have been imported.', 'connector-for-propstack' ) . '</strong> ';
 			/* translators: %1$s will be replaced by a URL. */
-			$completed_text .= sprintf( __( 'Your Propstack account did not deliver any object. If you expected objects here, check <a href="%1$s">your import settings</a> - a restriction on marketing type or status can exclude all of them.', 'connector-for-propstack' ), esc_url( Settings::get_instance()->get_url( 'propstack_connector_import', 'propstack_connector_import_restrictions' ) ) ) . ' ' . \ConnectorForPropstack\Propstack\KnowledgeCenter::get_instance()->get_link( 'object_not_imported' );
+			$completed_text .= sprintf( __( 'Your Propstack account did not deliver any object. If you expected objects here, check them in Propstack and <a href="%1$s">your import settings</a>.', 'connector-for-propstack' ), esc_url( Settings::get_instance()->get_url( 'propstack_connector_import', 'propstack_connector_import_restrictions' ) ) ) . ' ' . \ConnectorForPropstack\Propstack\KnowledgeCenter::get_instance()->get_link( 'object_not_imported' );
 		} elseif ( $this->imported_count < $this->object_count ) {
 			$completed_text  = '<strong>' . __( 'Setup has been run.', 'connector-for-propstack' ) . '</strong> ';
 			$completed_text .= sprintf(
@@ -619,11 +648,12 @@ class Setup {
 				$this->object_count
 			) . ' ';
 			$completed_text .= __( 'The others will follow with the next automatic import, or you follow the intro after completing this setup.', 'connector-for-propstack' );
+			$completed_text .= $prevented_text;
 			$completed_text .= '<br><br><strong>' . __( 'Images of your objects will be imported automatically in background.', 'connector-for-propstack' ) . '</strong> ' . __( 'Depending on the amount of images, this may take a moment.', 'connector-for-propstack' );
 			$completed_text .= '<br><br>' . $intro_hint;
 		} else {
 			$completed_text  = '<strong>' . __( 'Setup has been run.', 'connector-for-propstack' ) . '</strong> ' . __( 'Your objects from Propstack have been imported.', 'connector-for-propstack' );
-			$completed_text .= '<br><br>' . $intro_hint;
+			$completed_text .= $prevented_text . '<br><br>' . $intro_hint;
 		}
 
 		/**

@@ -1,5 +1,22 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Added reasons with amount of objects, if objects are not imported during setup
+- Added check of all necessary permissions of the API key in setup and after saving it in the settings
+- Added fixed codes for the reasons why an object is not imported
+
+### Changed
+
+- Setup names the real reason, if Propstack has delivered objects but none of them has been imported
+- Hint about the list of not imported objects in Pro is now also shown after an import in debug mode
+
+### Fixed
+
+- Fixed contradictory help text about the state of objects
+
 ## [4.0.0] - 04.01.2027
 
 ### Added

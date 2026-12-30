@@ -91,6 +91,20 @@ abstract class ConnectorForPropstackTestCase extends WP_UnitTestCase {
 	 * @return false|array|WP_Error
 	 */
 	public static function add_url_filter( false|array|WP_Error $false, array $parsed_args, string $url ): false|array|WP_Error {
+		// the permissions of an API key are unknown, unless a test answers this request itself.
+		if ( false === $false && 'https://api.propstack.de/v2/rights' === $url ) {
+			return array(
+				'headers'  => array(),
+				'body'     => '',
+				'response' => array(
+					'code'    => 404,
+					'message' => 'Not Found',
+				),
+				'cookies'  => array(),
+				'filename' => null,
+			);
+		}
+
 		// create a local response for the GET request for objects.
 		if ( 'GET' === $parsed_args['method'] && str_starts_with( $url, self::$units_url ) ) {
 			// if the API key is missing.

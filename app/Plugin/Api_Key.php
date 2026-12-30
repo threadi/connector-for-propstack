@@ -200,7 +200,32 @@ class Api_Key {
 	}
 
 	/**
-	 * Return the permissions an API key needs for this plugin, in the format "controller#action" of Propstack.
+	 * Return the permissions an API key needs for this plugin alone, in the format "controller#action" of Propstack.
+	 *
+	 * @param string $api_version The API version ("v1" or "v2"), empty to use the configured one.
+	 *
+	 * @return array<int,string>
+	 */
+	public function get_own_permissions( string $api_version = '' ): array {
+		// use the configured API version.
+		if ( '' === $api_version ) {
+			$api_version = 'v2' === get_option( 'propstack_connector_api_version' ) ? 'v2' : 'v1';
+		}
+
+		// these are necessary for both versions, as each API key is checked by requesting the statuses via API v1.
+		$permissions = array( 'units#index', 'property_statuses#index' );
+
+		// add the permissions for API v2.
+		if ( 'v2' === $api_version ) {
+			$permissions = array_merge( $permissions, array( 'v2_properties#index', 'v2_properties_options#index', 'v2_property_statuses#index', 'v2_brokers#index' ) );
+		}
+
+		// return the resulting list.
+		return $permissions;
+	}
+
+	/**
+	 * Return the permissions which are requested for a new API key, in the format "controller#action" of Propstack.
 	 *
 	 * Hint: Propstack rejects the complete setup link if it contains a single unknown permission. Only use names
 	 * from the catalogs of Propstack. The API returns the names an API key has via GET /v2/rights.
@@ -213,13 +238,8 @@ class Api_Key {
 		// get the used API version.
 		$api_version = 'v2' === get_option( 'propstack_connector_api_version' ) ? 'v2' : 'v1';
 
-		// these are necessary for both versions, as each API key is checked by requesting the statuses via API v1.
-		$permissions = array( 'units#index', 'property_statuses#index' );
-
-		// add the permissions for API v2.
-		if ( 'v2' === $api_version ) {
-			$permissions = array_merge( $permissions, array( 'v2_properties#index', 'v2_properties_options#index', 'v2_property_statuses#index', 'v2_brokers#index' ) );
-		}
+		// get our own permissions.
+		$permissions = $this->get_own_permissions( $api_version );
 
 		/**
 		 * Filter the permissions, which are requested for a new API key via the setup link of Propstack.
