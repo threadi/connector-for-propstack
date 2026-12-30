@@ -615,6 +615,9 @@ class ObjectsChunkedImport extends ConnectorForPropstackTestCase {
 		$this->assertSame( 42, $prevented['objects'][0]['id'] );
 		$this->assertSame( 'Musterhaus', $prevented['objects'][0]['title'] );
 		$this->assertSame( array( 'The state "Aktive Vermarktung" of the object is not "Vermarktung".' ), $prevented['objects'][0]['reasons'] );
+		$this->assertSame( array( 'state' ), $prevented['objects'][0]['codes'] );
+		$this->assertSame( 'Aktive Vermarktung', $prevented['objects'][0]['state'] );
+		$this->assertStringContainsString( '(Aktive Vermarktung: 2): 2 objects', ImmoObjects::get_instance()->get_prevented_summary() );
 
 		// the list belongs to the last import: an import without prevented objects empties it.
 		$this->run_complete_import();
@@ -653,6 +656,10 @@ class ObjectsChunkedImport extends ConnectorForPropstackTestCase {
 		$this->assertStringContainsString( '1 object has been imported.', $texts );
 		$this->assertStringContainsString( '1 object has not been imported because', $texts );
 		$this->assertStringContainsString( 'tab=propstack_connector_logs', $texts );
+		$this->assertStringContainsString( 'you will receive a list of the relevant objects', $texts );
+
+		// the reasons itself are not named in the dialog.
+		$this->assertStringNotContainsString( 'cfprop-prevented-summary', $texts );
 	}
 
 	/**
@@ -672,6 +679,7 @@ class ObjectsChunkedImport extends ConnectorForPropstackTestCase {
 
 		$this->assertStringContainsString( '1 object has not been imported because', $texts );
 		$this->assertStringContainsString( 'subtab=propstack_connector_advanced_plugin_settings', $texts );
+		$this->assertStringContainsString( 'you will receive a list of the relevant objects', $texts );
 		$this->assertStringNotContainsString( 'tab=propstack_connector_logs', $texts );
 	}
 
@@ -714,6 +722,26 @@ class ObjectsChunkedImport extends ConnectorForPropstackTestCase {
 	}
 
 	/**
+	 * Test that texts can be added to the dialog via hook, if objects have not been imported.
+	 *
+	 * @return void
+	 */
+	public function test_dialog_texts_can_be_extended(): void {
+		$prevent_all = fn() => true;
+		$add_text    = fn( array $texts, int $prevented ) => array_merge( $texts, array( 'Reasons of ' . $prevented . ' objects.' ) );
+		add_filter( 'cfprop_import_prevented_texts', $add_text, 10, 2 );
+		$this->assertStringNotContainsString( 'Reasons of', $this->get_dialog_texts_of_complete_import() );
+
+		add_filter( 'cfprop_prevent_import_of_object', $prevent_all );
+		$texts = $this->get_dialog_texts_of_complete_import();
+
+		remove_filter( 'cfprop_prevent_import_of_object', $prevent_all );
+		remove_filter( 'cfprop_import_prevented_texts', $add_text );
+
+		$this->assertStringContainsString( 'Reasons of 2 objects.', $texts );
+	}
+
+	/**
 	 * Test that a failing object does not stop the whole import.
 	 *
 	 * @return void
@@ -752,5 +780,28 @@ class ObjectsChunkedImport extends ConnectorForPropstackTestCase {
 	 */
 	public function set_language_to_de(): string {
 		return 'de';
+	}
+
+	/**
+	 * Test that the list of the first import after the installation is available in the same request.
+	 *
+	 * @return void
+	 */
+	public function test_prevented_objects_of_first_import_are_available(): void {
+		// the installation saves the default value with autoload.
+		$default = static fn(): array => array();
+		add_filter( 'default_option_cfprop_prevented_objects', $default );
+		delete_option( 'cfprop_prevented_objects' );
+		add_option( 'cfprop_prevented_objects', array(), '', true );
+		wp_load_alloptions( true );
+
+		add_filter( 'cfprop_prevent_import_of_object', '__return_true' );
+		$this->run_complete_import();
+		remove_filter( 'cfprop_prevent_import_of_object', '__return_true' );
+		$prevented = ImmoObjects::get_instance()->get_prevented_objects();
+		remove_filter( 'default_option_cfprop_prevented_objects', $default );
+
+		$this->assertCount( 2, $prevented['objects'] );
+		$this->assertSame( array( 'custom' ), $prevented['objects'][0]['codes'] );
 	}
 }

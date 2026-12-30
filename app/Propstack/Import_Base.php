@@ -574,11 +574,27 @@ class Import_Base {
 			$reasons = array( __( 'A custom restriction prevents the import.', 'connector-for-propstack' ) );
 		}
 
+		// get the codes of the reasons.
+		$codes = ImmoObjects::get_instance()->get_prevent_import_codes( $immo_object );
+		if ( empty( $codes ) ) {
+			$codes = array( 'custom' );
+		}
+
+		// get the name of the state (API v1 delivers it, API v2 only its ID).
+		$state = '';
+		if ( isset( $immo_object['property_status'] ) && is_array( $immo_object['property_status'] ) && isset( $immo_object['property_status']['name'] ) && is_scalar( $immo_object['property_status']['name'] ) ) {
+			$state = (string) $immo_object['property_status']['name'];
+		} elseif ( ! empty( $immo_object['property_status_id'] ) && is_scalar( $immo_object['property_status_id'] ) ) {
+			$state = States::get_instance()->get_state_name( (string) $immo_object['property_status_id'] );
+		}
+
 		// remember the object for the list of objects which have not been imported.
 		$this->prevented_objects[] = array(
 			'id'      => $object_id,
 			'title'   => (string) $title,
 			'reasons' => $reasons,
+			'codes'   => $codes,
+			'state'   => $state,
 		);
 
 		// log this entry in any case, also if debug is disabled or limited to other categories.
@@ -635,6 +651,12 @@ class Import_Base {
 			}
 		}
 
+		// remove the autoloaded default value, which is saved during the installation: WordPress adds the first list as
+		// new option then, but would return the default value until the end of this request.
+		if ( isset( wp_load_alloptions()[ $this->prevented_objects_option ] ) ) {
+			delete_option( $this->prevented_objects_option );
+		}
+
 		// save the list, it is not needed on every request.
 		update_option(
 			$this->prevented_objects_option,
@@ -675,8 +697,15 @@ class Import_Base {
 		// add the objects which have not been imported.
 		$texts[] = '<p>' . $this->get_prevented_text( $prevented ) . '</p>';
 
-		// return the resulting list.
-		return $texts;
+		/**
+		 * Filter the texts for the dialog which name the result of an import with objects which have not been imported.
+		 *
+		 * @since 4.1.0 Available since 4.1.0.
+		 *
+		 * @param array<int,string> $texts     The texts, HTML is allowed.
+		 * @param int               $prevented The amount of objects which have not been imported.
+		 */
+		return (array) apply_filters( 'cfprop_import_prevented_texts', $texts, $prevented );
 	}
 
 	/**
@@ -689,12 +718,17 @@ class Import_Base {
 	 * @return string
 	 */
 	private function get_prevented_text( int $prevented ): string {
+		// name the place where the reasons can be found without the Pro plugin.
 		/* translators: %1$s will be replaced by a URL. */
-		$hint = '<br><span class="cfprop-pro-hint">' . sprintf( __( 'With <a href="%1$s">Connector for Propstack Pro</a>, you will receive a list of the relevant objects.', 'connector-for-propstack' ), esc_url( Helper::get_pro_url() ) ) . '</span> ' . sprintf( __( 'Alternatively, you can <a href="%1$s">enable debug mode for imports</a> and then check the log after the next import.', 'connector-for-propstack' ), esc_url( Settings::get_instance()->get_url( 'propstack_connector_advanced', 'propstack_connector_advanced_plugin_settings' ) ) );
+		$log_hint = sprintf( __( 'Alternatively, you can <a href="%1$s">enable debug mode for imports</a> and then check the log after the next import.', 'connector-for-propstack' ), esc_url( Settings::get_instance()->get_url( 'propstack_connector_advanced', 'propstack_connector_advanced_plugin_settings' ) ) );
 		if ( 1 === absint( get_option( 'propstack_connector_debug' ) ) ) {
 			/* translators: %1$s will be replaced by a URL. */
-			$hint = '<br>' . sprintf( __( 'You will find the reasons in <a href="%1$s">the log</a>.', 'connector-for-propstack' ), esc_url( Settings::get_instance()->get_url( 'propstack_connector_logs' ) ) );
+			$log_hint = sprintf( __( 'You will find the reasons in <a href="%1$s">the log</a>.', 'connector-for-propstack' ), esc_url( Settings::get_instance()->get_url( 'propstack_connector_logs' ) ) );
 		}
+
+		// create the hint, it always starts with the Pro plugin.
+		/* translators: %1$s will be replaced by a URL. */
+		$hint = '<br><span class="cfprop-pro-hint">' . sprintf( __( 'With <a href="%1$s">Connector for Propstack Pro</a>, you will receive a list of the relevant objects.', 'connector-for-propstack' ), esc_url( Helper::get_pro_url() ) ) . '</span> ' . $log_hint;
 
 		/**
 		 * Filter the hint where the reasons for objects which have not been imported can be found.

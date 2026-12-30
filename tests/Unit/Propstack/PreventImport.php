@@ -646,4 +646,38 @@ class PreventImport extends ConnectorForPropstackTestCase {
 
 		$this->assertSame( array( 'The state "Archiviert" of the object is not "Vermarktung".' ), $this->immo_objects->get_prevent_import_reasons( $immo_object ) );
 	}
+
+	/**
+	 * Test the fixed codes of the reasons.
+	 *
+	 * @return void
+	 */
+	public function test_codes(): void {
+		$this->prepare_default_terms();
+		update_option( 'propstack_connector_prevent_import_without_title', 1 );
+
+		$this->assertSame( array(), $this->immo_objects->get_prevent_import_codes( $this->get_importable_object() ) );
+		$this->assertSame( array( 'missing_title', 'object_type', 'missing_state' ), $this->immo_objects->get_prevent_import_codes( $this->get_importable_object( array( 'title' => '', 'rs_type' => 'OFFICE', 'property_status' => null ) ) ) );
+		$this->assertSame( array( 'state' ), $this->immo_objects->get_prevent_import_codes( $this->get_importable_object( array( 'property_status' => array( 'id' => 1, 'name' => 'Akquise' ) ) ) ) );
+	}
+
+	/**
+	 * Test the summary: objects in multiple languages count once, names of states are escaped.
+	 *
+	 * @return void
+	 */
+	public function test_summary(): void {
+		$entry = static fn( int $id, array $codes, string $state = '' ): array => array( 'id' => $id, 'title' => 'T', 'reasons' => array( 'R' ), 'codes' => $codes, 'state' => $state );
+
+		update_option( 'cfprop_prevented_objects', array( 'run_id' => 1, 'objects' => array( $entry( 1, array( 'state' ), '<b>Akquise</b>' ), $entry( 1, array( 'state' ), '<b>Akquise</b>' ), $entry( 2, array( 'missing_state', 'missing_title' ) ), $entry( 3, array( 'missing_state' ) ), $entry( 4, array( 'my_code' ) ) ) ) );
+		$summary = $this->immo_objects->get_prevented_summary();
+		$this->assertStringContainsString( '<li>No state: 2 objects</li>', $summary );
+		$this->assertStringContainsString( '<li>State which is not imported (&lt;b&gt;Akquise&lt;/b&gt;: 1): 1 object</li>', $summary );
+		$this->assertStringContainsString( '<li>Custom restriction: 1 object</li>', $summary );
+		$this->assertStringContainsString( 'Only objects in the state <em>Vermarktung</em>', $summary );
+
+		// a list saved by an older version does not have codes.
+		update_option( 'cfprop_prevented_objects', array( 'run_id' => 1, 'objects' => array( array( 'id' => 1, 'title' => 'T', 'reasons' => array( 'R' ) ) ) ) );
+		$this->assertSame( '', $this->immo_objects->get_prevented_summary() );
+	}
 }

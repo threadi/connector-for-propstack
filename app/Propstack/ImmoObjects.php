@@ -1836,9 +1836,10 @@ class ImmoObjects {
 	 *
 	 * Format:
 	 * - run_id => the time the import has been started.
-	 * - objects => the list of objects, each with "id" (the Propstack-ID), "title" and "reasons".
+	 * - objects => the list of objects, each with "id" (the Propstack-ID), "title", "reasons" (translated texts),
+	 *   "codes" (fixed codes of the reasons) and "state" (the name of the state).
 	 *
-	 * @return array{run_id:int,objects:array<int,array{id:int,title:string,reasons:array<int,string>}>}
+	 * @return array{run_id:int,objects:array<int,array{id:int,title:string,reasons:array<int,string>,codes:array<int,string>,state:string}>}
 	 */
 	public function get_prevented_objects(): array {
 		// get the saved list.
@@ -1872,11 +1873,159 @@ class ImmoObjects {
 				'id'      => absint( $entry['id'] ?? 0 ),
 				'title'   => isset( $entry['title'] ) && is_scalar( $entry['title'] ) ? (string) $entry['title'] : '',
 				'reasons' => array_values( array_filter( $reasons, 'is_string' ) ),
+				'codes'   => isset( $entry['codes'] ) && is_array( $entry['codes'] ) ? array_values( array_filter( $entry['codes'], 'is_string' ) ) : array(),
+				'state'   => isset( $entry['state'] ) && is_string( $entry['state'] ) ? $entry['state'] : '',
 			);
 		}
 
 		// return the resulting list.
 		return $result;
+	}
+
+	/**
+	 * Return the fixed codes of the reasons why the import of the given object is prevented.
+	 *
+	 * The reasons are translated sentences for the user. Use the codes for any logic, e.g. to count the reasons.
+	 *
+	 * @param array<string,mixed> $immo_object The object data.
+	 *
+	 * @return array<int,string>
+	 */
+	public function get_prevent_import_codes( array $immo_object ): array {
+		// define the checks without the state.
+		$checks = array(
+			'missing_fields' => array( $this, 'prevent_import_by_missing_fields' ),
+			'missing_title'  => array( $this, 'prevent_import_by_missing_title' ),
+			'broker'         => array( $this, 'prevent_import_by_broker' ),
+			'marketing_type' => array( $this, 'prevent_import_by_marketing_type' ),
+			'object_type'    => array( $this, 'prevent_import_by_object_type' ),
+			'property_type'  => array( $this, 'prevent_import_by_property_type' ),
+		);
+
+		// collect the codes of the checks which prevent the import.
+		$codes = array();
+		foreach ( $checks as $code => $check ) {
+			if ( $this->is_prevent_import_check_used( $check ) && $check( false, $immo_object ) ) {
+				$codes[] = $code;
+			}
+		}
+
+		// check the state (API v1 and API v2).
+		foreach ( array( $this, States::get_instance() ) as $states ) {
+			if ( $this->is_prevent_import_check_used( array( $states, 'prevent_import_by_state' ) ) && $states->prevent_import_by_state( false, $immo_object ) ) {
+				$codes[] = $this->get_state_code( $immo_object );
+			}
+		}
+
+		/**
+		 * Filter the codes of the reasons why the import of an object is prevented.
+		 *
+		 * Use this together with "cfprop_prevent_import_of_object_reasons" to add the code for an own check.
+		 *
+		 * @since 4.1.0 Available since 4.1.0.
+		 *
+		 * @param array<int,string>   $codes       The codes.
+		 * @param array<string,mixed> $immo_object The object data from API.
+		 */
+		$codes = (array) apply_filters( 'cfprop_prevent_import_of_object_codes', $codes, $immo_object );
+
+		// return each code only once.
+		return array_values( array_unique( array_filter( $codes, static fn( mixed $code ): bool => is_string( $code ) && '' !== $code ) ) ); // @phpstan-ignore function.alreadyNarrowedType
+	}
+
+	/**
+	 * Return the code for an object, whose import is prevented by its state.
+	 *
+	 * @param array<string,mixed> $immo_object The object data.
+	 *
+	 * @return string "missing_state" if the object has no state, otherwise "state".
+	 */
+	public function get_state_code( array $immo_object ): string {
+		return empty( $immo_object['property_status']['id'] ) && empty( $immo_object['property_status_id'] ) ? 'missing_state' : 'state';
+	}
+
+	/**
+	 * Return the summary why objects have not been imported during the last import, as HTML-list.
+	 *
+	 * @return string Empty, if there is nothing to name.
+	 */
+	public function get_prevented_summary(): string {
+		// count the reasons, an object which is prevented in multiple languages counts once.
+		$counts = array();
+		$states = array();
+		$ids    = array();
+		foreach ( $this->get_prevented_objects()['objects'] as $entry ) {
+			// bail if this object has already been counted.
+			if ( $entry['id'] > 0 && isset( $ids[ $entry['id'] ] ) ) {
+				continue;
+			}
+			$ids[ $entry['id'] ] = true;
+
+			// count its reasons.
+			foreach ( $entry['codes'] as $code ) {
+				$counts[ $code ] = ( $counts[ $code ] ?? 0 ) + 1;
+			}
+
+			// count its state.
+			if ( '' !== $entry['state'] && in_array( 'state', $entry['codes'], true ) ) {
+				$states[ $entry['state'] ] = ( $states[ $entry['state'] ] ?? 0 ) + 1;
+			}
+		}
+
+		// bail if no reason is known.
+		if ( empty( $counts ) ) {
+			return '';
+		}
+
+		$labels = array(
+			'state'          => __( 'State which is not imported', 'connector-for-propstack' ),
+			'missing_state'  => __( 'No state', 'connector-for-propstack' ),
+			'missing_title'  => __( 'No title', 'connector-for-propstack' ),
+			'missing_fields' => __( 'No ID or name', 'connector-for-propstack' ),
+			'object_type'    => __( 'Object type which is not imported', 'connector-for-propstack' ),
+			'property_type'  => __( 'Property type which is not imported', 'connector-for-propstack' ),
+			'marketing_type' => __( 'Marketing type which is not imported', 'connector-for-propstack' ),
+			'broker'         => __( 'Broker which is not imported', 'connector-for-propstack' ),
+		);
+
+		/**
+		 * Filter the labels for the codes of the reasons why the import of objects is prevented.
+		 *
+		 * @since 4.1.0 Available since 4.1.0.
+		 *
+		 * @param array<string,string> $labels The labels, the code is the index.
+		 */
+		$labels = (array) apply_filters( 'cfprop_prevent_import_code_labels', $labels );
+
+		// create the list, the most common reason first.
+		arsort( $counts );
+		arsort( $states );
+		$items = '';
+		foreach ( $counts as $code => $count ) {
+			$label = $labels[ $code ] ?? __( 'Custom restriction', 'connector-for-propstack' );
+
+			// name the states.
+			if ( 'state' === $code && ! empty( $states ) ) {
+				$label .= ' (' . implode( ', ', array_map( static fn( string|int $state, int $amount ): string => $state . ': ' . $amount, array_keys( $states ), $states ) ) . ')';
+			}
+
+			/* translators: %1$s will be replaced by the reason, %2$d by the amount of objects. */
+			$items .= '<li>' . esc_html( sprintf( _n( '%1$s: %2$d object', '%1$s: %2$d objects', $count, 'connector-for-propstack' ), $label, $count ) ) . '</li>';
+		}
+		$text = '<p>' . __( 'These are the reasons, an object can have several of them:', 'connector-for-propstack' ) . '</p><ul class="cfprop-prevented-summary">' . $items . '</ul>';
+
+		// explain which state is necessary, if the user could not choose them.
+		if ( ( isset( $counts['state'] ) || isset( $counts['missing_state'] ) ) && empty( array_filter( (array) get_option( 'propstack_connector_import_states' ) ) ) ) {
+			$text .= '<p>' . __( 'Only objects in the state <em>Vermarktung</em> are imported.', 'connector-for-propstack' );
+			if ( Helper::show_pro_hints() ) {
+				/* translators: %1$s will be replaced by a URL. */
+				$text .= ' <span class="cfprop-pro-hint">' . sprintf( __( 'Use more states with <a href="%1$s" target="_blank">Connector for Propstack Pro</a>.', 'connector-for-propstack' ), esc_url( Helper::get_pro_url() ) ) . '</span>';
+			}
+			$text .= '</p>';
+		}
+
+		// return the resulting text.
+		return $text;
 	}
 
 	/**

@@ -12,6 +12,7 @@ defined( 'ABSPATH' ) || exit;
 
 use easySettingsForWordPress\Fields\PermalinkSlug;
 use easySettingsForWordPress\Fields\TextInfo;
+use ConnectorForPropstack\Plugin\Api_Key_Permissions;
 use ConnectorForPropstack\Plugin\Helper;
 use ConnectorForPropstack\Plugin\Settings;
 use stdClass;
@@ -225,7 +226,25 @@ class Propstack {
 			);
 		}
 
-		// check the token against the API - the format is fine, so the request is worth it.
+		// check the permissions of the token - the format is fine, so the request is worth it.
+		$missing_permissions = Api_Key_Permissions::get_instance()->get_missing_mandatory_permissions( $value );
+
+		// bail if necessary permissions are missing (plain text, as the setup does not support HTML here).
+		if ( ! empty( $missing_permissions ) ) {
+			return array(
+				'error' => 'missing_permissions',
+				/* translators: %1$s will be replaced by a list of names, e.g. "Objects, Object states". */
+				'text'  => sprintf( __( 'The specified API token is not allowed to read the following data in Propstack: %1$s. Please enable these permissions for the token in your Propstack-account and try it again.', 'connector-for-propstack' ), implode( ', ', Api_Key_Permissions::get_instance()->get_labels( $missing_permissions ) ) ),
+			);
+		}
+
+		// save the token if it has all permissions.
+		if ( is_array( $missing_permissions ) ) {
+			update_option( 'propstack_connector_api_key', $value );
+			return array();
+		}
+
+		// Propstack does not tell the permissions, so check the token by requesting data.
 		$request_object = new ApiRequest();
 		$request_object->set_url( 'https://api.propstack.de/v1/property_statuses' );
 		$request_object->set_post_data( '' );

@@ -234,7 +234,7 @@ class States {
 	 *
 	 * @return string
 	 */
-	private function get_state_name( string $property_status_id ): string {
+	public function get_state_name( string $property_status_id ): string {
 		// return the value as it is, if it is not an ID.
 		if ( ! is_numeric( $property_status_id ) ) {
 			return $property_status_id;
