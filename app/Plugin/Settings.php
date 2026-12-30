@@ -538,6 +538,8 @@ class Settings {
 		/* translators: %1$s will be replaced by a URL. */
 		$description  = sprintf( __( 'Get the API key in your Propstack account <a href="%1$s" target="_blank">here (open new window)</a>.', 'connector-for-propstack' ), Helper::get_propstack_api_page_url() );
 		$description .= ' ' . __( 'Please make sure that the permissions of the API key are set accordingly, as they differ between the API v1 and the API v2.', 'connector-for-propstack' ) . ' ' . ( new InsufficientPermissions() )->get_link( __( 'Show the required permissions', 'connector-for-propstack' ) ) . '.';
+		/* translators: %1$s will be replaced by a URL. */
+		$description .= ' ' . sprintf( __( 'You can also <a href="%1$s" target="_blank">create a new API key with all required permissions (opens new window)</a> in Propstack.', 'connector-for-propstack' ), esc_url( Api_Key::get_instance()->get_setup_link() ) );
 		$field->set_description( $description );
 		if ( Api_Key::get_instance()->is_defined_by_constant() ) {
 			// show the field readonly with a hint, if the API key is defined via constant.
